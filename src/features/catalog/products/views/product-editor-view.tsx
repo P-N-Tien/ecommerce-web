@@ -38,8 +38,10 @@ export function ProductEditorView() {
 
   async function save(values: ProductInput) {
     try {
-      await saveMutation.mutateAsync({ id: product?.id, values });
-      navigate('/products');
+      const savedProduct = await saveMutation.mutateAsync({ id: product?.id, values });
+      if (mode === 'create') {
+        navigate(`/products/${encodeURIComponent(String(savedProduct.id))}/edit`);
+      }
     } catch {
       // The mutation error is rendered in ProductForm.
     }

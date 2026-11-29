@@ -29,10 +29,10 @@ export function useProductMutations() {
 
   const saveMutation = useMutation({
     mutationFn: ({ id, values }: { id?: string | number; values: ProductInput }) =>
-      id === undefined ? createProduct(values) : updateProduct(id, values),
+      id ? updateProduct(id, values) : createProduct(values),
     onSuccess: async (_product, variables) => {
       await queryClient.invalidateQueries({ queryKey: PRODUCTS_KEY });
-      toast.success(variables.id === undefined ? 'Product created.' : 'Product updated.');
+      toast.success(variables.id ? 'Product updated.' : 'Product created.');
     },
   });
 
@@ -46,9 +46,8 @@ export function useProductMutations() {
 
   const activeMutation = useMutation({
     mutationFn: ({ id, active }: { id: string | number; active: boolean }) => setProductActive(id, active),
-    onSuccess: async (_result, variables) => {
+    onSuccess: async (_result) => {
       await queryClient.invalidateQueries({ queryKey: PRODUCTS_KEY });
-      toast.success(variables.active ? 'Product activated.' : 'Product deactivated.');
     },
     onError: (error) => toast.error(getErrorMessage(error, 'Could not change product status.')),
   });

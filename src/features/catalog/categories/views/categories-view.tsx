@@ -71,48 +71,52 @@ export function CategoriesView() {
         }
       />
 
-      <CategoryFormModal
-        open={formState.status !== 'closed'}
-        category={formState.status === 'edit' ? formState.category : null}
-        isSaving={saveMutation.isPending}
-        errorFields={errorFields}
-        onOpenChange={(open) => {
-          if (!open && !saveMutation.isPending) setFormState({ status: 'closed' });
-        }}
-        onSubmit={handleSave}
-      />
+      {formState.status !== 'closed' && (
+        <CategoryFormModal
+          open
+          category={formState.status === 'edit' ? formState.category : null}
+          isSaving={saveMutation.isPending}
+          errorFields={errorFields}
+          onOpenChange={(open) => {
+            if (!open && !saveMutation.isPending) setFormState({ status: 'closed' });
+          }}
+          onSubmit={handleSave}
+        />
+      )}
 
-      <Dialog
-        open={deleteTarget !== null}
-        onOpenChange={(open) => {
-          if (!open && !deleteMutation.isPending) setDeleteTarget(null);
-        }}
-        title={`Delete “${deleteTarget?.name ?? 'category'}”?`}
-        description="This action cannot be undone. Its products will no longer have this category assigned."
-        className="max-w-md"
-      >
-        <div className="space-y-4">
-          {deleteMutation.isError && <ActionErrorAlert message="Could not delete this category" />}
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setDeleteTarget(null)}
-              disabled={deleteMutation.isPending}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={handleConfirmDelete}
-              disabled={deleteMutation.isPending}
-            >
-              {deleteMutation.isPending ? 'Deleting…' : 'Delete category'}
-            </Button>
+      {deleteTarget !== null && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open && !deleteMutation.isPending) setDeleteTarget(null);
+          }}
+          title={`Delete “${deleteTarget?.name ?? 'category'}”?`}
+          description="This action cannot be undone. Its products will no longer have this category assigned."
+          className="max-w-md"
+        >
+          <div className="space-y-4">
+            {deleteMutation.isError && <ActionErrorAlert message="Could not delete this category" />}
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDeleteTarget(null)}
+                disabled={deleteMutation.isPending}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={handleConfirmDelete}
+                disabled={deleteMutation.isPending}
+              >
+                {deleteMutation.isPending ? 'Deleting…' : 'Delete category'}
+              </Button>
+            </div>
           </div>
-        </div>
-      </Dialog>
+        </Dialog>
+      )}
 
       <CategoriesTable
         categories={query.data?.items ?? []}

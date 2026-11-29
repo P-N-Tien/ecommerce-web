@@ -29,10 +29,10 @@ export function useProductMutations() {
 
   const saveMutation = useMutation({
     mutationFn: ({ id, values }: { id?: string | number; values: ProductInput }) =>
-      id === undefined ? createProduct(values) : updateProduct(id, values),
+      id ? updateProduct(id, values) : createProduct(values),
     onSuccess: async (_product, variables) => {
       await queryClient.invalidateQueries({ queryKey: PRODUCTS_KEY });
-      toast.success(variables.id === undefined ? 'Product created.' : 'Product updated.');
+      toast.success(variables.id ? 'Product updated.' : 'Product created.');
     },
   });
 

@@ -28,18 +28,18 @@ export async function getProduct(id: string | number): Promise<Product> {
 
 export async function createProduct(input: ProductInput): Promise<Product> {
   if (USE_MOCK_API) return mockCreateProduct(input);
-  const res = await http.post<Product>(API_ENDPOINTS.PRODUCTS.BASE, {
+  const res = await http.post<ApiResponse<Product>>(API_ENDPOINTS.PRODUCTS.BASE, {
     ...input,
   });
-  return res;
+  return res.data;
 }
 
 export async function updateProduct(id: string | number, input: Partial<ProductInput>): Promise<Product> {
   if (USE_MOCK_API) return mockUpdateProduct(id, input);
-  const res = await http.patch<Product>(API_ENDPOINTS.PRODUCTS.DETAIL(id), {
+  const res = await http.patch<ApiResponse<Product>>(API_ENDPOINTS.PRODUCTS.DETAIL(id), {
     ...input,
   });
-  return res;
+  return res.data;
 }
 
 export async function deleteProduct(id: string | number): Promise<void> {

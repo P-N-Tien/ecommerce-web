@@ -47,15 +47,10 @@ export function CategoryFormModal({
     }
   }, [category, form, open]);
 
-  const handleOpenChange = (nextOpen: boolean) => {
-    if (isSaving) return;
-    onOpenChange(nextOpen);
-  };
-
   return (
     <Dialog
       open={open}
-      onOpenChange={handleOpenChange}
+      onOpenChange={onOpenChange}
       title={category ? 'Edit category' : 'New category'}
       description={category ? 'Update the category details.' : 'Add a category to organize your catalog.'}
     >
@@ -113,13 +108,7 @@ export function CategoryFormModal({
           />
 
           <div className="flex justify-end gap-2 pt-2">
-            <Button
-              size="sm"
-              type="button"
-              variant="outline"
-              onClick={() => handleOpenChange(false)}
-              disabled={isSaving}
-            >
+            <Button size="sm" type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
               Cancel
             </Button>
             <Button size="sm" type="submit" disabled={isSaving}>

@@ -1,18 +1,25 @@
-import { useState } from 'react';
-import CategoriesTable from '@/features/catalog/categories/components/categories-table';
-import type { CategoryFormValues } from '@/features/catalog/categories/schemas/category-schema';
-import type { ApiErrorDetail, ApiErrorResponse } from '@/lib/api/api-types';
+import { useState, useCallback } from 'react';
+import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
-import type { Category } from '@/features/catalog/categories/types';
+
+import { CategoryFormModal } from '@/features/catalog/categories/components/category-form-modal';
 import { useCategories } from '@/features/catalog/categories/hooks/use-categories';
+import type { CategoryFormValues } from '@/features/catalog/categories/schemas/category-schema';
+import type { Category } from '@/features/catalog/categories/types';
+
 import { PageContainer, PageHeader } from '@/widgets/page-layout/page-container';
 import { Button } from '@/components/ui/button';
-import { CategoryFormModal } from '@/features/catalog/categories/components/category-form-modal';
 import { Dialog } from '@/components/ui/dialog';
 import { ActionErrorAlert } from '@/components/feedback/action-error-alert';
-import { Plus } from 'lucide-react';
+import type { ApiErrorDetail, ApiErrorResponse } from '@/lib/api/api-types';
+import { CategoriesTable } from '@/features/catalog/categories/components/categories-table';
 
 type FormState = { status: 'closed' } | { status: 'create' } | { status: 'edit'; category: Category };
+const EMPTY_CATEGORIES: Category[] = [];
+
+function isApiErrorResponse(err: unknown): err is ApiErrorResponse {
+  return typeof err === 'object' && err !== null && ('errors' in err || 'message' in err);
+}
 
 export function CategoriesView() {
   const [page, setPage] = useState(1);
@@ -24,6 +31,41 @@ export function CategoriesView() {
 
   const { query, saveMutation, deleteMutation } = useCategories(page, pageSize);
 
+  const openEditModal = useCallback((category: Category) => {
+    setErrorFields(null);
+    setFormState({ status: 'edit', category });
+  }, []);
+
+  const closeFormModal = useCallback(() => {
+    if (!saveMutation.isPending) {
+      setFormState({ status: 'closed' });
+      setErrorFields(null);
+    }
+  }, [saveMutation.isPending]);
+
+  const openDeleteDialog = useCallback(
+    (category: Category) => {
+      deleteMutation.reset();
+      setDeleteTarget(category);
+    },
+    [deleteMutation.reset],
+  );
+
+  const closeDeleteDialog = () => {
+    if (!deleteMutation.isPending) {
+      setDeleteTarget(null);
+    }
+  };
+
+  const handlePageSizeChange = useCallback((size: number) => {
+    setPageSize(size);
+    setPage(1);
+  }, []);
+
+  const handleRetry = useCallback(() => {
+    void query.refetch();
+  }, [query.refetch]);
+
   async function handleSave(values: CategoryFormValues) {
     setErrorFields(null);
     const id = formState.status === 'edit' ? formState.category.id : undefined;
@@ -33,23 +75,29 @@ export function CategoriesView() {
       if (!id) setPage(1);
       setFormState({ status: 'closed' });
     } catch (err) {
-      const error = err as ApiErrorResponse;
-      if (error.errors?.length) setErrorFields(error.errors);
-      else toast.error(error.message || 'Cannot save the category');
+      if (isApiErrorResponse(err)) {
+        if (err.errors?.length) {
+          setErrorFields(err.errors);
+        } else {
+          toast.error(err.message || 'Cannot save the category');
+        }
+      } else {
+        toast.error('An unexpected error occurred. Please try again.');
+      }
     }
   }
 
   async function handleConfirmDelete() {
     if (!deleteTarget) return;
+
     try {
       await deleteMutation.mutateAsync(deleteTarget.id);
-      if ((query.data?.items.length ?? 0) === 1 && page > 1) {
-        setPage(page - 1);
+      const isLastItemOnPage = (query.data?.items.length ?? 0) === 1;
+      if (isLastItemOnPage && page > 1) {
+        setPage((prev) => prev - 1);
       }
       setDeleteTarget(null);
-    } catch {
-      // The mutation error remains in React Query and is displayed in the confirmation dialog.
-    }
+    } catch {}
   }
 
   return (
@@ -66,7 +114,8 @@ export function CategoriesView() {
               setFormState({ status: 'create' });
             }}
           >
-            <Plus aria-hidden="true" /> New Category
+            <Plus aria-hidden="true" />
+            New Category
           </Button>
         }
       />
@@ -77,9 +126,7 @@ export function CategoriesView() {
           category={formState.status === 'edit' ? formState.category : null}
           isSaving={saveMutation.isPending}
           errorFields={errorFields}
-          onOpenChange={(open) => {
-            if (!open && !saveMutation.isPending) setFormState({ status: 'closed' });
-          }}
+          onOpenChange={(open) => !open && closeFormModal()}
           onSubmit={handleSave}
         />
       )}
@@ -87,22 +134,15 @@ export function CategoriesView() {
       {deleteTarget !== null && (
         <Dialog
           open
-          onOpenChange={(open) => {
-            if (!open && !deleteMutation.isPending) setDeleteTarget(null);
-          }}
-          title={`Delete “${deleteTarget?.name ?? 'category'}”?`}
+          onOpenChange={(open) => !open && closeDeleteDialog()}
+          title={`Delete “${deleteTarget.name}”?`}
           description="This action cannot be undone. Its products will no longer have this category assigned."
           className="max-w-md"
         >
           <div className="space-y-4">
             {deleteMutation.isError && <ActionErrorAlert message="Could not delete this category" />}
             <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setDeleteTarget(null)}
-                disabled={deleteMutation.isPending}
-              >
+              <Button type="button" variant="outline" onClick={closeDeleteDialog} disabled={deleteMutation.isPending}>
                 Cancel
               </Button>
               <Button
@@ -119,27 +159,18 @@ export function CategoriesView() {
       )}
 
       <CategoriesTable
-        categories={query.data?.items ?? []}
+        categories={query.data?.items ?? EMPTY_CATEGORIES}
         page={page}
         pageSize={pageSize}
         total={query.data?.total ?? 0}
         onPageChange={setPage}
-        onPageSizeChange={(size) => {
-          setPageSize(size);
-          setPage(1);
-        }}
+        onPageSizeChange={handlePageSizeChange}
         isLoading={query.isPending}
         isError={query.isError}
         error={query.error}
-        onRetry={() => void query.refetch()}
-        onEdit={(category) => {
-          setErrorFields(null);
-          setFormState({ status: 'edit', category });
-        }}
-        onDelete={(category) => {
-          deleteMutation.reset();
-          setDeleteTarget(category);
-        }}
+        onRetry={handleRetry}
+        onEdit={openEditModal}
+        onDelete={openDeleteDialog}
       />
     </PageContainer>
   );

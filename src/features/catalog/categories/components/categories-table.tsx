@@ -1,5 +1,8 @@
+import { memo, useMemo } from 'react';
 import { MoreHorizontal, Pencil, Tag, Trash2 } from 'lucide-react';
+
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,7 +10,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Card, CardContent } from '@/components/ui/card';
 import { QueryLoading, QueryStateAlert } from '@/components/feedback/query-state';
 import { DataTable } from '@/widgets/data-table';
 import type { DataTableColumn } from '@/widgets/data-table';
@@ -28,7 +30,7 @@ type CategoriesTableProps = {
   onDelete: (category: Category) => void;
 };
 
-export function CategoriesTable({
+export const CategoriesTable = memo(function CategoriesTable({
   categories,
   page,
   pageSize,
@@ -42,65 +44,65 @@ export function CategoriesTable({
   onEdit,
   onDelete,
 }: CategoriesTableProps) {
-  const columns: DataTableColumn<Category>[] = [
-    {
-      id: 'category',
-      header: 'Category',
-      cell: (category) => (
-        <div className="flex items-center gap-3">
-          <span className="rounded-md bg-primary/10 p-2 text-primary">
-            <Tag className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <div>
+  const columns = useMemo<DataTableColumn<Category>[]>(
+    () => [
+      {
+        id: 'category',
+        header: 'Category',
+        cell: (category) => (
+          <div className="flex items-center gap-3">
+            <span className="rounded-md bg-primary/10 p-2 text-primary">
+              <Tag className="h-4 w-4" aria-hidden="true" />
+            </span>
             <p className="font-medium">{category.name}</p>
-            {category.slug ? <p className="text-xs text-muted-foreground">{category.slug}</p> : null}
           </div>
-        </div>
-      ),
-      headerClassName: 'px-5',
-      cellClassName: 'px-5 py-4',
-    },
-    {
-      id: 'slug',
-      header: 'Slug',
-      cell: (category) => category.slug || '—',
-      headerClassName: 'px-5',
-      cellClassName: 'max-w-md px-5 py-4 text-muted-foreground',
-    },
-    {
-      id: 'is',
-      header: 'Description',
-      cell: (category) => category.description || '—',
-      headerClassName: 'px-5',
-      cellClassName: 'max-w-md px-5 py-4 text-muted-foreground',
-    },
-    {
-      id: 'actions',
-      header: 'Actions',
-      cell: (category) => (
-        <div className="flex justify-end">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label={`Actions for ${category.name}`}>
-                <MoreHorizontal aria-hidden="true" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => onEdit(category)}>
-                <Pencil aria-hidden="true" /> Edit
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onSelect={() => onDelete(category)}>
-                <Trash2 aria-hidden="true" /> Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      ),
-      headerClassName: 'px-5 text-right',
-      cellClassName: 'px-5 py-4',
-    },
-  ];
+        ),
+        headerClassName: 'px-5',
+        cellClassName: 'px-5 py-4',
+      },
+      {
+        id: 'slug',
+        header: 'Slug',
+        cell: (category) => category.slug || '—',
+        headerClassName: 'px-5',
+        cellClassName: 'max-w-md px-5 py-4 text-muted-foreground',
+      },
+      {
+        id: 'description',
+        header: 'Description',
+        cell: (category) => category.description || '—',
+        headerClassName: 'px-5',
+        cellClassName: 'max-w-md px-5 py-4 text-muted-foreground line-clamp-2',
+      },
+      {
+        id: 'actions',
+        header: 'Actions',
+        cell: (category) => (
+          <div className="flex justify-end">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label={`Actions for ${category.name}`}>
+                  <MoreHorizontal aria-hidden="true" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => onEdit(category)}>
+                  <Pencil aria-hidden="true" /> Edit
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem variant="destructive" onSelect={() => onDelete(category)}>
+                  <Trash2 aria-hidden="true" /> Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        ),
+        headerClassName: 'px-5 text-right',
+        cellClassName: 'px-5 py-4',
+      },
+    ],
+    [onEdit, onDelete],
+  );
 
   return (
     <Card>
@@ -128,10 +130,11 @@ export function CategoriesTable({
               onPageSizeChange,
             }}
             emptyState={
-              <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
-                <div>
-                  <p className="mt-1 text-sm text-muted-foreground">No categories yet</p>
-                </div>
+              <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
+                <p className="text-sm font-medium text-foreground">No categories yet</p>
+                <p className="text-xs text-muted-foreground">
+                  Create your first category to start organizing products.
+                </p>
               </div>
             }
           />
@@ -139,6 +142,4 @@ export function CategoriesTable({
       </CardContent>
     </Card>
   );
-}
-
-export default CategoriesTable;
+});

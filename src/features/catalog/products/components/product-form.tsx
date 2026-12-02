@@ -6,6 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { StatusBadge } from '@/components/ui/status-badge';
 import type { Category } from '@/features/catalog/categories/types';
 import type { Product, ProductInput } from '@/features/catalog/products/types';
 import type { InventoryItem } from '@/features/inventory/types';
@@ -123,7 +124,10 @@ export function ProductForm({
         <div className="grid items-start gap-6 lg:grid-cols-10">
           <div className="lg:col-span-7 space-y-6">
             <section className="space-y-4 rounded-lg border bg-card p-5">
-              <h2 className="text-base font-semibold">Product Details</h2>
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-base font-semibold">Product Details</h2>
+                {product ? <StatusBadge variant="product" isActive={product.isActive} /> : null}
+              </div>
               <FormField
                 name="name"
                 render={({ field }) => (

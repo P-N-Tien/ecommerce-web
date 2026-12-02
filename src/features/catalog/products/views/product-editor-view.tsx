@@ -28,7 +28,7 @@ export function ProductEditorView() {
   const inventory = inventoryQuery.data?.find((item) => String(item.productId) === id);
   const breadcrumbs = [
     { label: 'Products', to: '/products' },
-    ...(id ? [{ label: product?.name ?? 'Product' }, { label: 'Edit' }] : [{ label: 'New product' }]),
+    ...(id ? [{ label: product?.name ?? 'Product' }] : [{ label: 'New product' }]),
   ];
   const backButton = (
     <Button type="button" variant="outline" onClick={() => navigate('/products')}>

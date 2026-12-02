@@ -87,7 +87,7 @@ function getProductBadgeStyle(isActive: boolean): BadgeStyle {
   if (isActive) {
     return {
       label: 'Active',
-      pillClasses: 'bg-tint-1 text-tint-1-foreground border-positive/30',
+      pillClasses: 'bg-primary/10 font-bold text-primary/80 border-positive/30',
       dotClasses: 'bg-positive',
     };
   }
@@ -151,7 +151,7 @@ export function StatusBadge(props: StatusBadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm font-medium',
+        'inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-medium',
         style.pillClasses,
         props.className,
       )}

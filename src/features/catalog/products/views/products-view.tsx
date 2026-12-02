@@ -1,14 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useCategories } from '@/features/catalog/categories/hooks/use-categories';
+import type { Category } from '@/features/catalog/categories/types';
 import { useProductMutations, useProducts } from '@/features/catalog/products/hooks/use-product-mutations';
 import { ProductDeleteDialog } from '@/features/catalog/products/components/product-delete-dialog';
-import { ProductTable } from '@/features/catalog/products/components/product-table';
+import { ProductsTable } from '@/features/catalog/products/components/product-table';
 import { ProductFilter } from '@/features/catalog/products/components/product-filter';
-import type { Product } from '@/features/catalog/products/types';
+import type { Product, ProductListFilters } from '@/features/catalog/products/types';
 import { PageContainer, PageHeader } from '@/widgets/page-layout/page-container';
 import { useAuth } from '@/app/providers/auth-context';
 import {
@@ -16,18 +17,95 @@ import {
   productListFiltersToSearchParams,
 } from '@/features/catalog/products/lib/product-list-filters';
 
+const MAX_CATEGORIES_LIMIT = 100;
+const EMPTY_PRODUCTS: Product[] = [];
+const EMPTY_CATEGORIES: Category[] = [];
+
+function getNextSortOrder(
+  currentSortBy: ProductListFilters['sortBy'],
+  currentSortOrder: ProductListFilters['sortOrder'],
+  nextSortBy: 'name' | 'createdAt' | 'price',
+): 'asc' | 'desc' {
+  if (currentSortBy === nextSortBy) {
+    return currentSortOrder === 'asc' ? 'desc' : 'asc';
+  }
+  return nextSortBy === 'createdAt' ? 'desc' : 'asc';
+}
+
 export function ProductsView() {
   const navigate = useNavigate();
   const { hasPermission } = useAuth();
   const { activeMutation } = useProductMutations();
   const canManage = hasPermission('manage_products');
+
   const [searchParams, setSearchParams] = useSearchParams();
   const filters = useMemo(() => productListFiltersFromSearchParams(searchParams), [searchParams]);
+
   const productsQuery = useProducts(filters.page, filters.limit, filters);
-  const { query: categoriesQuery } = useCategories(1, 100);
+  const { query: categoriesQuery } = useCategories(1, MAX_CATEGORIES_LIMIT);
   const [deleteProduct, setDeleteProduct] = useState<Product | null>(null);
 
-  const categories = categoriesQuery.data?.items ?? [];
+  const products = productsQuery?.data?.items ?? EMPTY_PRODUCTS;
+  const total = productsQuery?.data?.total ?? 0;
+  const categories = categoriesQuery.data?.items ?? EMPTY_CATEGORIES;
+
+  const handleApplyFilters = useCallback(
+    (nextFilters: Partial<ProductListFilters>) => {
+      setSearchParams(productListFiltersToSearchParams({ ...filters, ...nextFilters, page: 1 }));
+    },
+    [filters, setSearchParams],
+  );
+
+  const handleClearFilters = useCallback(() => {
+    setSearchParams(
+      productListFiltersToSearchParams({
+        page: 1,
+        limit: filters.limit,
+        sortBy: filters.sortBy,
+        sortOrder: filters.sortOrder,
+      }),
+    );
+  }, [filters.limit, filters.sortBy, filters.sortOrder, setSearchParams]);
+
+  const handlePageChange = useCallback(
+    (nextPage: number) => {
+      setSearchParams(productListFiltersToSearchParams({ ...filters, page: nextPage }));
+    },
+    [filters, setSearchParams],
+  );
+
+  const handlePageSizeChange = useCallback(
+    (limit: number) => {
+      setSearchParams(productListFiltersToSearchParams({ ...filters, limit, page: 1 }));
+    },
+    [filters, setSearchParams],
+  );
+
+  const handleSortChange = useCallback(
+    (sortBy: 'name' | 'createdAt' | 'price') => {
+      const sortOrder = getNextSortOrder(filters.sortBy, filters.sortOrder, sortBy);
+      setSearchParams(productListFiltersToSearchParams({ ...filters, page: 1, sortBy, sortOrder }));
+    },
+    [filters, setSearchParams],
+  );
+
+  const handleEdit = useCallback(
+    (product: Product) => {
+      navigate(`/products/${encodeURIComponent(String(product.id))}/edit`);
+    },
+    [navigate],
+  );
+
+  const handleToggleActive = useCallback(
+    (product: Product) => {
+      activeMutation.mutate({ id: product.id, active: !product.isActive });
+    },
+    [activeMutation],
+  );
+
+  const handleDeleteOpenChange = useCallback((open: boolean) => {
+    if (!open) setDeleteProduct(null);
+  }, []);
 
   return (
     <PageContainer>
@@ -37,76 +115,40 @@ export function ProductsView() {
         description="Browse the catalog and manage product details."
         action={
           canManage && (
-            <Button
-              size="sm"
-              onClick={() => {
-                navigate('/products/new');
-              }}
-            >
+            <Button size="sm" onClick={() => navigate('/products/new')}>
               <Plus aria-hidden="true" /> New Product
             </Button>
           )
         }
       />
 
-      {deleteProduct && (
-        <ProductDeleteDialog
-          product={deleteProduct}
-          onOpenChange={(open) => {
-            if (!open) setDeleteProduct(null);
-          }}
-        />
-      )}
+      {deleteProduct && <ProductDeleteDialog product={deleteProduct} onOpenChange={handleDeleteOpenChange} />}
 
       <ProductFilter
         key={searchParams.toString()}
         categories={categories}
         filters={filters}
-        onApply={(nextFilters) => {
-          setSearchParams(productListFiltersToSearchParams({ ...filters, ...nextFilters, page: 1 }));
-        }}
-        onClear={() =>
-          setSearchParams(
-            productListFiltersToSearchParams({
-              page: 1,
-              limit: filters.limit,
-              sortBy: filters.sortBy,
-              sortOrder: filters.sortOrder,
-            }),
-          )
-        }
+        onApply={handleApplyFilters}
+        onClear={handleClearFilters}
       />
+
       <Card>
         <CardContent className="p-0">
-          <ProductTable
-            products={productsQuery?.data?.items ?? []}
+          <ProductsTable
+            products={products}
             page={filters.page}
             pageSize={filters.limit}
-            total={productsQuery?.data?.total || 0}
-            onPageChange={(nextPage) =>
-              setSearchParams(productListFiltersToSearchParams({ ...filters, page: nextPage }))
-            }
-            onPageSizeChange={(limit) =>
-              setSearchParams(productListFiltersToSearchParams({ ...filters, limit, page: 1 }))
-            }
+            total={total}
+            onPageChange={handlePageChange}
+            onPageSizeChange={handlePageSizeChange}
             sortBy={filters.sortBy}
             sortOrder={filters.sortOrder}
-            onSortChange={(sortBy) => {
-              const sortOrder =
-                filters.sortBy === sortBy
-                  ? filters.sortOrder === 'asc'
-                    ? 'desc'
-                    : 'asc'
-                  : sortBy === 'createdAt'
-                  ? 'desc'
-                  : 'asc';
-              setSearchParams(productListFiltersToSearchParams({ ...filters, page: 1, sortBy, sortOrder }));
-            }}
+            onSortChange={handleSortChange}
             categories={categories}
             canManage={canManage}
-            onEdit={(product) => navigate(`/products/${encodeURIComponent(String(product.id))}/edit`)}
+            onEdit={handleEdit}
             onDelete={setDeleteProduct}
-            onToggleActive={(product) => activeMutation.mutate({ id: product.id, active: !product.isActive })}
+            onToggleActive={handleToggleActive}
           />
         </CardContent>
       </Card>

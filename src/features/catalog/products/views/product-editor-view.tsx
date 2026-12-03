@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from 'react-router';
+import { useLocation, useNavigate, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,9 @@ import { PageContainer, PageHeader } from '@/widgets/page-layout/page-container'
 export function ProductEditorView() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnToProducts = (location.state as { returnToProducts?: boolean } | null)?.returnToProducts === true;
+  const productsPath = `/products${location.search}`;
   const mode = id ? 'edit' : 'create';
   const { query: categoriesQuery } = useCategories(1, 100);
   const productQuery = useProduct(id);
@@ -26,12 +29,20 @@ export function ProductEditorView() {
   const product = productQuery.data;
   const categories = categoriesQuery.data?.items ?? [];
   const inventory = inventoryQuery.data?.find((item) => String(item.productId) === id);
+  const goBackToProducts = () => {
+    if (returnToProducts) {
+      navigate(-1);
+      return;
+    }
+
+    navigate(productsPath);
+  };
   const breadcrumbs = [
-    { label: 'Products', to: '/products' },
+    { label: 'Products', onClick: goBackToProducts },
     ...(id ? [{ label: product?.name ?? 'Product' }] : [{ label: 'New product' }]),
   ];
   const backButton = (
-    <Button type="button" variant="outline" onClick={() => navigate('/products')}>
+    <Button type="button" variant="outline" onClick={goBackToProducts}>
       Back to products
     </Button>
   );
@@ -40,7 +51,10 @@ export function ProductEditorView() {
     try {
       const savedProduct = await saveMutation.mutateAsync({ id: product?.id, values });
       if (mode === 'create') {
-        navigate(`/products/${encodeURIComponent(String(savedProduct.id))}/edit`);
+        navigate(`/products/${encodeURIComponent(String(savedProduct.id))}/edit${location.search}`, {
+          replace: true,
+          state: location.state,
+        });
       }
     } catch {
       // The mutation error is rendered in ProductForm.
@@ -82,12 +96,21 @@ export function ProductEditorView() {
       <div className="space-y-4">
         <Breadcrumbs items={breadcrumbs} />
         <PageHeader
-          title={mode === 'edit' ? 'Edit product' : 'New product'}
+          title={<span className="text-2xl">{mode === 'edit' ? 'Edit product' : 'New product'}</span>}
           description={mode === 'edit' ? 'Update the product details.' : 'Add a product to your catalog.'}
           action={
             <>
-              <Button type="submit" form="product-editor-form" disabled={saveMutation.isPending}>
+              <Button size="sm" type="submit" form="product-editor-form" disabled={saveMutation.isPending}>
                 {saveMutation.isPending ? 'Saving…' : mode === 'edit' ? 'Save changes' : 'Create product'}
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="border border-border hover:bg-accent/50"
+                onClick={goBackToProducts}
+                disabled={saveMutation.isPending}
+              >
+                Cancel
               </Button>
             </>
           }

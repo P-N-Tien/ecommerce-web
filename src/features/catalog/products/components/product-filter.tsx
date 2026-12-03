@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Check, ChevronDown, ChevronUp, Search, SlidersHorizontal, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Check, ChevronDown, SlidersHorizontal, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { SearchInput } from '@/components/ui/search-input';
 import type { Category } from '@/features/catalog/categories/types';
 import type { ProductFilters } from '@/features/catalog/products/types';
 import { Label } from '@/components/ui/label';
@@ -19,7 +20,21 @@ type ProductFilterProps = {
   onClear: () => void;
 };
 
-type FilterValues = { search: string; categoryId: string; status: string; minPrice: string; maxPrice: string };
+type FilterValues = {
+  search: string;
+  categoryId: string;
+  status: string;
+  minPrice: string;
+  maxPrice: string;
+};
+
+const EMPTY_VALUES: FilterValues = {
+  search: '',
+  categoryId: '',
+  status: '',
+  minPrice: '',
+  maxPrice: '',
+};
 
 function toFilterValues(filters: ProductFilters): FilterValues {
   return {
@@ -31,50 +46,56 @@ function toFilterValues(filters: ProductFilters): FilterValues {
   };
 }
 
+function toProductFilters(values: FilterValues): ProductFilters {
+  return {
+    search: values.search.trim() || undefined,
+    categoryId: values.categoryId || undefined,
+    isActive: values.status ? values.status === 'active' : undefined,
+    minPrice: values.minPrice !== '' ? Number(values.minPrice) : undefined,
+    maxPrice: values.maxPrice !== '' ? Number(values.maxPrice) : undefined,
+  };
+}
+
 export function ProductFilter({ categories, filters, onApply, onClear }: ProductFilterProps) {
-  const [values, setValues] = useState<FilterValues>(() => toFilterValues(filters));
-  const [appliedValues, setAppliedValues] = useState<FilterValues>(() => toFilterValues(filters));
-  const secondaryCount = [filters.minPrice, filters.maxPrice, filters.categoryId].filter((v) => v !== undefined).length;
-  const [isOpenFilter, setIsOpenFilter] = useState<boolean>(secondaryCount > 0);
+  const appliedValues = useMemo(() => toFilterValues(filters), [filters]);
 
-  const activeFilters = [
-    ...(appliedValues.search.trim() ? [{ key: 'search', label: `Search: ${appliedValues.search.trim()}` }] : []),
-    ...(appliedValues.minPrice ? [{ key: 'min', label: `Min: ${appliedValues.minPrice || '0'}` }] : []),
-    ...(appliedValues.maxPrice ? [{ key: 'max', label: `Max: ${appliedValues.maxPrice || '0'}` }] : []),
-    ...(appliedValues.status
-      ? [{ key: 'status', label: `Status: ${appliedValues.status === 'active' ? 'Active' : 'Inactive'}` }]
-      : []),
-    ...(appliedValues.categoryId
-      ? [
-          {
-            key: 'category',
-            label: `Category: ${
-              categories.find((category) => String(category.id) === appliedValues.categoryId)?.name ??
-              appliedValues.categoryId
-            }`,
-          },
-        ]
-      : []),
-  ];
+  const [draftValues, setDraftValues] = useState<FilterValues>(appliedValues);
 
-  function toFilters(nextValues: FilterValues, includeSearch: boolean): ProductFilters {
-    return {
-      ...(includeSearch && { search: nextValues.search.trim() || undefined }),
-      categoryId: nextValues.categoryId || undefined,
-      isActive: nextValues.status ? nextValues.status === 'active' : undefined,
-      minPrice: nextValues.minPrice !== '' ? Number(nextValues.minPrice) : undefined,
-      maxPrice: nextValues.maxPrice !== '' ? Number(nextValues.maxPrice) : undefined,
-    };
-  }
+  const hasSecondaryFilters = Boolean(
+    filters.minPrice !== undefined || filters.maxPrice !== undefined || filters.categoryId,
+  );
+  const [isOpenFilter, setIsOpenFilter] = useState<boolean>(hasSecondaryFilters);
 
-  function applyAdvancedFilters() {
-    applyValues(values);
-  }
+  useEffect(() => {
+    setDraftValues(appliedValues);
+  }, [appliedValues]);
 
-  function applyValues(nextValues: FilterValues) {
-    setAppliedValues(nextValues);
-    onApply(toFilters(nextValues, true));
-  }
+  const activeFilters = useMemo(() => {
+    const list: { key: 'search' | 'min' | 'max' | 'status' | 'category'; label: string }[] = [];
+
+    if (appliedValues.search.trim()) {
+      list.push({ key: 'search', label: `Search: ${appliedValues.search.trim()}` });
+    }
+    if (appliedValues.minPrice) {
+      list.push({ key: 'min', label: `Min: ${appliedValues.minPrice}` });
+    }
+    if (appliedValues.maxPrice) {
+      list.push({ key: 'max', label: `Max: ${appliedValues.maxPrice}` });
+    }
+    if (appliedValues.status) {
+      list.push({
+        key: 'status',
+        label: `Status: ${appliedValues.status === 'active' ? 'Active' : 'Inactive'}`,
+      });
+    }
+    if (appliedValues.categoryId) {
+      const categoryName =
+        categories.find((c) => String(c.id) === appliedValues.categoryId)?.name ?? appliedValues.categoryId;
+      list.push({ key: 'category', label: `Category: ${categoryName}` });
+    }
+
+    return list;
+  }, [appliedValues, categories]);
 
   const selectedFilterCount = [
     appliedValues.status,
@@ -83,53 +104,63 @@ export function ProductFilter({ categories, filters, onApply, onClear }: Product
     appliedValues.maxPrice,
   ].filter(Boolean).length;
 
-  function removeActiveFilter(key: string) {
-    const nextValues = { ...values, ...appliedValues };
+  function applyChanges(nextValues: FilterValues) {
+    setDraftValues(nextValues);
+    onApply(toProductFilters(nextValues));
+  }
+
+  function removeActiveFilter(key: 'search' | 'min' | 'max' | 'status' | 'category') {
+    const nextValues = { ...appliedValues };
     if (key === 'search') nextValues.search = '';
-    if (key === 'price') {
-      nextValues.minPrice = '';
-      nextValues.maxPrice = '';
-    }
+    if (key === 'min') nextValues.minPrice = '';
+    if (key === 'max') nextValues.maxPrice = '';
     if (key === 'status') nextValues.status = '';
     if (key === 'category') nextValues.categoryId = '';
-    setValues(nextValues);
-    applyValues(nextValues);
+
+    applyChanges(nextValues);
   }
 
   function clearFilters() {
-    const emptyValues: FilterValues = { search: '', categoryId: '', status: '', minPrice: '', maxPrice: '' };
-    setValues(emptyValues);
-    setAppliedValues(emptyValues);
+    setDraftValues(EMPTY_VALUES);
     setIsOpenFilter(false);
     onClear();
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
+    <>
+      <div className="w-full flex flex-col sm:flex-row gap-2">
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            applyValues(values);
+            applyChanges(draftValues);
           }}
-          className="flex flex-1 items-center gap-2 min-w-72 max-w-md"
+          className="w-full min-w-0 sm:w-auto sm:max-w-md sm:min-w-[28rem]"
         >
-          <Input
+          <SearchInput
             aria-label="Search products"
             placeholder="Search name, SKU, or description..."
             className="focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
-            value={values.search}
-            onChange={(event) => setValues({ ...values, search: event.target.value })}
+            value={draftValues.search}
+            onChange={(event) => {
+              const value = event.target.value;
+              setDraftValues((prev) => ({ ...prev, search: value }));
+            }}
+            onDebouncedChange={(search) => {
+              if (search.trim() !== appliedValues.search.trim()) {
+                applyChanges({ ...draftValues, search });
+              }
+            }}
           />
-          <Button type="button" variant="secondary" aria-label="Search" onClick={() => applyValues(values)}>
-            <Search aria-hidden="true" />
-          </Button>
         </form>
         <div className="flex gap-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button type="button" size="sm" variant="outline" className="min-w-28 justify-between">
-                {values.status === 'active' ? 'Active' : values.status === 'inactive' ? 'Inactive' : 'All statuses'}
+                {draftValues.status === 'active'
+                  ? 'Active'
+                  : draftValues.status === 'inactive'
+                  ? 'Inactive'
+                  : 'All statuses'}
                 <ChevronDown aria-hidden="true" />
               </Button>
             </DropdownMenuTrigger>
@@ -142,13 +173,12 @@ export function ProductFilter({ categories, filters, onApply, onClear }: Product
                 <DropdownMenuItem
                   key={option.value || 'all'}
                   onSelect={() => {
-                    const nextValues = { ...values, status: option.value };
-                    setValues(nextValues);
-                    applyValues(nextValues);
+                    const nextValues = { ...draftValues, status: option.value };
+                    applyChanges(nextValues);
                   }}
                 >
                   {option.label}
-                  {values.status === option.value ? <Check aria-hidden="true" className="ml-auto size-4" /> : null}
+                  {draftValues.status === option.value ? <Check aria-hidden="true" className="ml-auto size-4" /> : null}
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
@@ -168,7 +198,6 @@ export function ProductFilter({ categories, filters, onApply, onClear }: Product
                 {selectedFilterCount}
               </span>
             ) : null}
-            {isOpenFilter ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
           </Button>
         </div>
 
@@ -193,26 +222,26 @@ export function ProductFilter({ categories, filters, onApply, onClear }: Product
                 min="0"
                 step="0.01"
                 placeholder="Min price"
-                value={values.minPrice}
+                value={draftValues.minPrice}
                 className="h-8 w-max-32 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
-                onChange={(event) => setValues({ ...values, minPrice: event.target.value })}
+                onChange={(event) => setDraftValues({ ...draftValues, minPrice: event.target.value })}
               />
             </div>
             <div className="space-y-2">
               <label className="text-xs">
                 <Label htmlFor="products-max-price" className="text-xs text-muted-foreground">
-                  Maximum price
+                  Max price
                 </Label>
                 <Input
                   id="products-max-price"
-                  aria-label="Maximum price"
+                  aria-label="Max price"
                   type="number"
                   min="0"
                   step="0.01"
                   placeholder="Max price"
-                  value={values.maxPrice}
+                  value={draftValues.maxPrice}
                   className="h-8 w-max-32 focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
-                  onChange={(event) => setValues({ ...values, maxPrice: event.target.value })}
+                  onChange={(event) => setDraftValues({ ...draftValues, maxPrice: event.target.value })}
                 />
               </label>
             </div>
@@ -228,21 +257,25 @@ export function ProductFilter({ categories, filters, onApply, onClear }: Product
                     variant="outline"
                     className="text-xs text-muted-foreground h-8 w-max-32 justify-between font-normal"
                   >
-                    {categories.find((category) => String(category.id) === values.categoryId)?.name ?? 'All categories'}
+                    {categories.find((category) => String(category.id) === draftValues.categoryId)?.name ??
+                      'All categories'}
                     <ChevronDown aria-hidden="true" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-[var(--radix-dropdown-menu-trigger-width)]">
-                  <DropdownMenuItem onSelect={() => setValues({ ...values, categoryId: '' })}>
+                  <DropdownMenuItem onSelect={() => setDraftValues({ ...draftValues, categoryId: '' })}>
                     All categories
-                    {!values.categoryId ? <Check aria-hidden="true" className="ml-auto size-4" /> : null}
+                    {!draftValues.categoryId ? <Check aria-hidden="true" className="ml-auto size-4" /> : null}
                   </DropdownMenuItem>
                   {categories.map((category) => {
                     const categoryId = String(category.id);
                     return (
-                      <DropdownMenuItem key={category.id} onSelect={() => setValues({ ...values, categoryId })}>
+                      <DropdownMenuItem
+                        key={category.id}
+                        onSelect={() => setDraftValues({ ...draftValues, categoryId })}
+                      >
                         {category.name}
-                        {values.categoryId === categoryId ? (
+                        {draftValues.categoryId === categoryId ? (
                           <Check aria-hidden="true" className="ml-auto size-4" />
                         ) : null}
                       </DropdownMenuItem>
@@ -253,7 +286,7 @@ export function ProductFilter({ categories, filters, onApply, onClear }: Product
             </div>
 
             <div className="flex items-end">
-              <Button type="button" className="h-8 w-max-32 sm:w-auto" onClick={applyAdvancedFilters}>
+              <Button type="button" className="h-8 w-max-32 sm:w-auto" onClick={() => applyChanges(draftValues)}>
                 Apply
               </Button>
             </div>
@@ -278,6 +311,6 @@ export function ProductFilter({ categories, filters, onApply, onClear }: Product
           ))}
         </div>
       ) : null}
-    </div>
+    </>
   );
 }

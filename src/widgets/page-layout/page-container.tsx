@@ -13,7 +13,7 @@ interface PageHeaderProps {
 }
 
 export function PageContainer({ children, className = '' }: PageContainerProps) {
-  return <main className={`w-full space-y-8 px-8 py-8 ${className}`}>{children}</main>;
+  return <main className={`w-full space-y-4 px-6 py-6 ${className}`}>{children}</main>;
 }
 
 export function PageHeader({ section, title, description, action }: PageHeaderProps) {
@@ -21,7 +21,7 @@ export function PageHeader({ section, title, description, action }: PageHeaderPr
     <header className="flex flex-col justify-between gap-4 sm:flex-row">
       <div className="space-y-1">
         {section && <p className="text-sm font-medium text-muted-foreground">{section}</p>}
-        <h4 className="text-2xl font-semibold tracking-tight">{title}</h4>
+        <h4 className="text-2xl font-bold tracking-tight">{title}</h4>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
       {action && <div className="flex items-center gap-2">{action}</div>}

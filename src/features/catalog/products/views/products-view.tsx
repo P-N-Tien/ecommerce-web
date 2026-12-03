@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { useCategories } from '@/features/catalog/categories/hooks/use-categories';
@@ -91,9 +90,12 @@ export function ProductsView() {
 
   const handleEdit = useCallback(
     (product: Product) => {
-      navigate(`/products/${encodeURIComponent(String(product.id))}/edit`);
+      const query = searchParams.toString();
+      navigate(`/products/${encodeURIComponent(String(product.id))}/edit${query ? `?${query}` : ''}`, {
+        state: { returnToProducts: true },
+      });
     },
-    [navigate],
+    [navigate, searchParams],
   );
 
   const handleToggleActive = useCallback(
@@ -110,13 +112,18 @@ export function ProductsView() {
   return (
     <PageContainer>
       <PageHeader
-        section="Catalog"
         title="Products"
-        description="Browse the catalog and manage product details."
         action={
           canManage && (
-            <Button size="sm" onClick={() => navigate('/products/new')}>
-              <Plus aria-hidden="true" /> New Product
+            <Button
+              size="sm"
+              className="font-bold"
+              onClick={() => {
+                const query = searchParams.toString();
+                navigate(`/products/new${query ? `?${query}` : ''}`, { state: { returnToProducts: true } });
+              }}
+            >
+              Add Product
             </Button>
           )
         }
@@ -125,7 +132,6 @@ export function ProductsView() {
       {deleteProduct && <ProductDeleteDialog product={deleteProduct} onOpenChange={handleDeleteOpenChange} />}
 
       <ProductFilter
-        key={searchParams.toString()}
         categories={categories}
         filters={filters}
         onApply={handleApplyFilters}

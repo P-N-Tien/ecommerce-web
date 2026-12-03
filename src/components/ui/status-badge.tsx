@@ -87,8 +87,8 @@ function getProductBadgeStyle(isActive: boolean): BadgeStyle {
   if (isActive) {
     return {
       label: 'Active',
-      pillClasses: 'bg-primary/10 font-bold text-primary/80 border-positive/30',
-      dotClasses: 'bg-positive',
+      pillClasses: 'bg-primary/10 text-primary/80 font-bold border-positive/30',
+      dotClasses: 'bg-primary/80',
     };
   }
   return {

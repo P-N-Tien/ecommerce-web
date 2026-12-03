@@ -5,13 +5,15 @@ import { cn } from '@/lib/utils';
 type TableProps = React.HTMLAttributes<HTMLTableElement> & {
   /** Accessible name for the horizontal scroll region on narrow viewports. */
   scrollRegionLabel?: string;
+  containerRef?: React.Ref<HTMLDivElement>;
   containerClassName?: string;
   containerStyle?: React.CSSProperties;
 };
 
 const Table = React.forwardRef<HTMLTableElement, TableProps>(
-  ({ className, scrollRegionLabel, containerClassName, containerStyle, ...props }, ref) => (
+  ({ className, scrollRegionLabel, containerRef, containerClassName, containerStyle, ...props }, ref) => (
     <div
+      ref={containerRef}
       className={cn('relative w-full overflow-x-auto', containerClassName)}
       style={containerStyle}
       {...(scrollRegionLabel

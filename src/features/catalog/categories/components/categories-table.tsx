@@ -54,16 +54,18 @@ export const CategoriesTable = memo(function CategoriesTable({
             <span className="rounded-md bg-primary/10 p-2 text-primary">
               <Tag className="h-4 w-4" aria-hidden="true" />
             </span>
-            <p className="font-medium">{category.name}</p>
+            <div className="min-w-0">
+              <p className="truncate font-medium">{category.name}</p>
+            </div>
           </div>
         ),
-        headerClassName: 'px-5',
-        cellClassName: 'px-5 py-4',
+        headerClassName: 'w-[42%] px-3 md:w-auto md:px-5',
+        cellClassName: 'max-w-0 px-3 md:px-5',
       },
       {
         id: 'slug',
         header: 'Slug',
-        cell: (category) => category.slug || '—',
+        cell: (category) => <p className="truncate">{category.slug}</p>,
         headerClassName: 'px-5',
         cellClassName: 'max-w-md px-5 py-4 text-muted-foreground',
       },
@@ -71,8 +73,8 @@ export const CategoriesTable = memo(function CategoriesTable({
         id: 'description',
         header: 'Description',
         cell: (category) => category.description || '—',
-        headerClassName: 'px-5',
-        cellClassName: 'max-w-md px-5 py-4 text-muted-foreground line-clamp-2',
+        headerClassName: 'hidden px-5 md:table-cell',
+        cellClassName: 'hidden px-5 md:table-cell',
       },
       {
         id: 'actions',
@@ -121,7 +123,6 @@ export const CategoriesTable = memo(function CategoriesTable({
             columns={columns}
             getRowId={(category) => category.id}
             scrollRegionLabel="Categories"
-            tableClassName="min-w-[600px]"
             pagination={{
               page,
               pageSize,
@@ -129,14 +130,6 @@ export const CategoriesTable = memo(function CategoriesTable({
               onPageChange,
               onPageSizeChange,
             }}
-            emptyState={
-              <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
-                <p className="text-sm font-medium text-foreground">No categories yet</p>
-                <p className="text-xs text-muted-foreground">
-                  Create your first category to start organizing products.
-                </p>
-              </div>
-            }
           />
         )}
       </CardContent>

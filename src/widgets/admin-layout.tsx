@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Outlet } from 'react-router';
+import { Outlet, ScrollRestoration } from 'react-router';
 import { Header } from '@/widgets/header';
 import { Sidebar } from '@/widgets/sidebar';
 
@@ -13,6 +13,7 @@ export function AdminLayout() {
         <Sidebar isOpen={isSidebarOpen} onClose={() => setIsSidebarOpen(false)} />
         <div className="flex-1">
           <Outlet />
+          <ScrollRestoration />
         </div>
       </div>
     </div>

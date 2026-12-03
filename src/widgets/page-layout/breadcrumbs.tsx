@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 export type BreadcrumbItem = {
   label: string;
   to?: string;
+  onClick?: () => void;
 };
 
 type BreadcrumbsProps = {
@@ -20,7 +21,11 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
           return (
             <li key={`${item.label}-${index}`} className="flex items-center gap-2">
               {index > 0 ? <ChevronRight aria-hidden="true" className="size-4" /> : null}
-              {item.to && !isLast ? (
+              {item.onClick && !isLast ? (
+                <button type="button" onClick={item.onClick} className="transition-colors hover:text-foreground">
+                  {item.label}
+                </button>
+              ) : item.to && !isLast ? (
                 <Link to={item.to} className="transition-colors hover:text-foreground">
                   {item.label}
                 </Link>

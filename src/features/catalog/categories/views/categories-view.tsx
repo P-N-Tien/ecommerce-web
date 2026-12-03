@@ -1,5 +1,4 @@
 import { useState, useCallback } from 'react';
-import { Plus } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { CategoryFormModal } from '@/features/catalog/categories/components/category-form-modal';
@@ -109,12 +108,12 @@ export function CategoriesView() {
         action={
           <Button
             size="sm"
+            className="font-bold"
             onClick={() => {
               setErrorFields(null);
               setFormState({ status: 'create' });
             }}
           >
-            <Plus aria-hidden="true" />
             New Category
           </Button>
         }

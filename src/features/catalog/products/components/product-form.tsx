@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowUpRight, ImagePlus, X } from 'lucide-react';
+import { ArrowRight, ImagePlus, X } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { StatusBadge } from '@/components/ui/status-badge';
 import type { Category } from '@/features/catalog/categories/types';
 import type { Product, ProductInput } from '@/features/catalog/products/types';
 import type { InventoryItem } from '@/features/inventory/types';
@@ -37,6 +36,11 @@ const CURRENCIES = [
   { code: 'GBP', label: 'GBP' },
   { code: 'JPY', label: 'JPY' },
   { code: 'CNY', label: 'CNY' },
+];
+const INVENTORY_ITEMS = [
+  { label: 'Available', value: 0 },
+  { label: 'Reserved', value: 0 },
+  { label: 'Total', value: 0 },
 ];
 
 export function ProductForm({
@@ -124,9 +128,8 @@ export function ProductForm({
         <div className="grid items-start gap-6 lg:grid-cols-10">
           <div className="lg:col-span-7 space-y-6">
             <section className="space-y-4 rounded-lg border bg-card p-5">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
                 <h2 className="text-base font-semibold">Product Details</h2>
-                {product ? <StatusBadge variant="product" isActive={product.isActive} /> : null}
               </div>
               <FormField
                 name="name"
@@ -254,17 +257,13 @@ export function ProductForm({
                 </div>
                 {product ? (
                   <Button type="button" size="sm" variant="outline" onClick={onManageStock}>
-                    Inventory <ArrowUpRight aria-hidden="true" />
+                    Inventory <ArrowRight aria-hidden="true" />
                   </Button>
                 ) : null}
               </div>
               {inventory ? (
                 <div className="grid grid-cols-3 gap-3 text-sm">
-                  {[
-                    { label: 'Available', value: inventory.availableQuantity },
-                    { label: 'Reserved', value: inventory.reservedQuantity },
-                    { label: 'Total', value: inventory.totalQuantity },
-                  ].map((item) => (
+                  {INVENTORY_ITEMS.map((item) => (
                     <div key={item.label} className="rounded-md bg-muted/40 p-3">
                       <p className="text-xs text-muted-foreground">{item.label}</p>
                       <p className="mt-1 font-semibold">{item.value}</p>
@@ -327,7 +326,6 @@ export function ProductForm({
                 name="categoryId"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Category</FormLabel>
                     <FormControl>
                       <select
                         {...field}

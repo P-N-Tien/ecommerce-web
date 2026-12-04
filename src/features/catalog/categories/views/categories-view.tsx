@@ -102,9 +102,7 @@ export function CategoriesView() {
   return (
     <PageContainer>
       <PageHeader
-        section="Catalog"
         title="Categories"
-        description="Manage catalog categories used to classify products. Deleting a category unassigns its products."
         action={
           <Button
             size="sm"
@@ -114,7 +112,7 @@ export function CategoriesView() {
               setFormState({ status: 'create' });
             }}
           >
-            New Category
+            Add Category
           </Button>
         }
       />

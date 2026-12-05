@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { ChevronDown, ChevronUp, ChevronsUpDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -46,35 +46,12 @@ export function DataTable<T>({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const scrollPositionKey = `data-table-scroll:${location.pathname}${location.search}:${scrollRegionLabel}`;
   const lastViewedKey = `data-table-last-row:${location.pathname}:${scrollRegionLabel}`;
-  const [highlightedId, setHighlightedId] = useState<string | null>(null);
 
   const handleRowClick = (row: T) => {
     try {
       sessionStorage.setItem(lastViewedKey, String(getRowId(row)));
     } catch {}
   };
-
-  useEffect(() => {
-    if (data.length === 0) return;
-
-    try {
-      const savedId = sessionStorage.getItem(lastViewedKey);
-      if (savedId) {
-        setHighlightedId(savedId);
-        sessionStorage.removeItem(lastViewedKey);
-      }
-    } catch {}
-  }, [data.length, lastViewedKey]);
-
-  useEffect(() => {
-    if (!highlightedId) return;
-
-    const timeout = setTimeout(() => {
-      setHighlightedId(null);
-    }, 2000);
-
-    return () => clearTimeout(timeout);
-  }, [highlightedId]);
 
   useEffect(() => {
     const scrollContainer = scrollContainerRef.current;
@@ -178,17 +155,8 @@ export function DataTable<T>({
         <TableBody>
           {data.length > 0 ? (
             data.map((row) => {
-              const rowId = String(getRowId(row));
-              const isHighlighted = highlightedId === rowId;
-
               return (
-                <TableRow
-                  key={getRowId(row)}
-                  onClick={() => handleRowClick(row)}
-                  className={`transition-colors duration-700 ${
-                    isHighlighted ? 'bg-emerald-500/7 hover:bg-emerald-500/7' : ''
-                  }`}
-                >
+                <TableRow key={getRowId(row)} onClick={() => handleRowClick(row)}>
                   {columns.map((column) => (
                     <TableCell key={column.id} className={column.cellClassName}>
                       {column.cell(row)}

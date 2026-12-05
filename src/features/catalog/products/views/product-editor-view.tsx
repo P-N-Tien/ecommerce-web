@@ -1,5 +1,6 @@
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
+import { ArrowLeft } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useCategories } from '@/features/catalog/categories/hooks/use-categories';
@@ -8,7 +9,6 @@ import { useProduct, useProductMutations } from '@/features/catalog/products/hoo
 import { getInventory } from '@/features/inventory/api/inventory-api';
 import type { ProductInput } from '@/features/catalog/products/types';
 import { getErrorMessage } from '@/lib/api/parse-api-error';
-import { Breadcrumbs } from '@/widgets/page-layout/breadcrumbs';
 import { PageContainer, PageHeader } from '@/widgets/page-layout/page-container';
 
 export function ProductEditorView() {
@@ -37,10 +37,23 @@ export function ProductEditorView() {
 
     navigate(productsPath);
   };
-  const breadcrumbs = [
-    { label: 'Products', onClick: goBackToProducts },
-    ...(id ? [{ label: product?.name ?? 'Product' }] : [{ label: 'New product' }]),
-  ];
+  const title = (
+    <span className="flex items-center gap-2">
+      <Button
+        title="Back to products"
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="size-10"
+        aria-label="Back to products"
+        onClick={goBackToProducts}
+      >
+        <ArrowLeft aria-hidden="true" className="size-6 stroke-[2.5]" />
+      </Button>
+      <span>{mode === 'edit' ? 'Edit product' : 'Add product'}</span>
+    </span>
+  );
+
   const backButton = (
     <Button type="button" variant="outline" onClick={goBackToProducts}>
       Back to products
@@ -64,11 +77,12 @@ export function ProductEditorView() {
   if ((id && productQuery.isPending) || categoriesQuery.isPending) {
     return (
       <PageContainer>
-        <div className="space-y-4">
-          <Breadcrumbs items={breadcrumbs} />
-          <PageHeader section="Catalog" title={mode === 'edit' ? 'Edit product' : 'New product'} action={backButton} />
+        <div className="mx-auto w-full max-w-6xl space-y-4">
+          <PageHeader section="Catalog" title={title} action={backButton} />
+          <p className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground">
+            Loading product form…
+          </p>
         </div>
-        <p className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground">Loading product form…</p>
       </PageContainer>
     );
   }
@@ -77,27 +91,24 @@ export function ProductEditorView() {
     const error = categoriesQuery.error ?? productQuery.error;
     return (
       <PageContainer>
-        <div className="space-y-4">
-          <Breadcrumbs items={breadcrumbs} />
-          <PageHeader section="Catalog" title={mode === 'edit' ? 'Edit product' : 'New product'} action={backButton} />
+        <div className="mx-auto w-full max-w-6xl space-y-4">
+          <PageHeader section="Catalog" title={title} action={backButton} />
+          <Alert variant="destructive">
+            <AlertTitle>Could not load product form</AlertTitle>
+            <AlertDescription>
+              {error ? getErrorMessage(error, 'Could not load product details.') : 'Product not found.'}
+            </AlertDescription>
+          </Alert>
         </div>
-        <Alert variant="destructive">
-          <AlertTitle>Could not load product form</AlertTitle>
-          <AlertDescription>
-            {error ? getErrorMessage(error, 'Could not load product details.') : 'Product not found.'}
-          </AlertDescription>
-        </Alert>
       </PageContainer>
     );
   }
 
   return (
     <PageContainer>
-      <div className="space-y-4">
-        <Breadcrumbs items={breadcrumbs} />
+      <div className="mx-auto w-full max-w-4xl space-y-6">
         <PageHeader
-          title={<span className="text-2xl">{mode === 'edit' ? 'Edit product' : 'New product'}</span>}
-          description={mode === 'edit' ? 'Update the product details.' : 'Add a product to your catalog.'}
+          title={title}
           action={
             <>
               <Button size="sm" type="submit" form="product-editor-form" disabled={saveMutation.isPending}>
@@ -115,17 +126,17 @@ export function ProductEditorView() {
             </>
           }
         />
+        <ProductForm
+          key={product?.id ?? 'new-product'}
+          product={product}
+          categories={categories}
+          inventory={inventory}
+          isSaving={saveMutation.isPending}
+          errorMessage={saveMutation.error ? getErrorMessage(saveMutation.error, 'Could not save product.') : null}
+          onManageStock={() => navigate('/inventory')}
+          onSubmit={save}
+        />
       </div>
-      <ProductForm
-        key={product?.id ?? 'new-product'}
-        product={product}
-        categories={categories}
-        inventory={inventory}
-        isSaving={saveMutation.isPending}
-        errorMessage={saveMutation.error ? getErrorMessage(saveMutation.error, 'Could not save product.') : null}
-        onManageStock={() => navigate('/inventory')}
-        onSubmit={save}
-      />
     </PageContainer>
   );
 }

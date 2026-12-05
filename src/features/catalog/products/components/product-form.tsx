@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowRight, ImagePlus, X } from 'lucide-react';
+import { ImagePlus, X } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import type { Category } from '@/features/catalog/categories/types';
 import type { Product, ProductInput } from '@/features/catalog/products/types';
 import type { InventoryItem } from '@/features/inventory/types';
@@ -43,6 +44,16 @@ const INVENTORY_ITEMS = [
   { label: 'Total', value: 0 },
 ];
 
+function slugify(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/đ/g, 'd')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 export function ProductForm({
   product,
   categories,
@@ -62,6 +73,7 @@ export function ProductForm({
       price: product ? String(product.price) : '',
       currency: product?.currency ?? 'USD',
       categoryId: product?.categoryId ?? '',
+      isActive: product?.isActive ?? true,
     },
   });
   const [images, setImages] = useState<ProductImage[]>(() =>
@@ -69,6 +81,7 @@ export function ProductForm({
   );
   const [imageError, setImageError] = useState<string | null>(null);
   const imagesRef = useRef(images);
+  const slugManuallyEditedRef = useRef(false);
 
   useEffect(() => {
     imagesRef.current = images;
@@ -128,158 +141,51 @@ export function ProductForm({
         <div className="grid items-start gap-6 lg:grid-cols-10">
           <div className="lg:col-span-7 space-y-6">
             <section className="space-y-4 rounded-lg border bg-card p-5">
-              <div className="flex items-center gap-3">
-                <h2 className="text-base font-semibold">Product Details</h2>
-              </div>
               <FormField
                 name="name"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Name</FormLabel>
                     <FormControl>
-                      <Input {...field} disabled={isSaving} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <div className="grid items-start gap-2 md:grid-cols-2">
-                <FormField
-                  name="slug"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Slug</FormLabel>
-                      <FormControl>
-                        <Input {...field} disabled={isSaving} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  name="sku"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>SKU</FormLabel>
-                      <FormControl>
-                        <Input {...field} disabled={isSaving} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-              <FormField
-                name="description"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Description</FormLabel>
-                    <FormControl>
-                      <textarea
+                      <Input
                         {...field}
-                        rows={5}
                         disabled={isSaving}
-                        placeholder="Describe the product"
-                        className="flex w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                        onChange={(event) => {
+                          field.onChange(event);
+                          if (!slugManuallyEditedRef.current) {
+                            form.setValue('slug', slugify(event.target.value), {
+                              shouldDirty: true,
+                              shouldValidate: true,
+                            });
+                          }
+                        }}
                       />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-            </section>
-            <section className="space-y-5 rounded-lg border bg-card p-5">
-              <div>
-                <h2 className="text-base font-semibold">Product Image</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Upload up to 5 images. Each image can be up to 5 MB.
-                </p>
-              </div>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {images.map((image, index) => (
-                  <div
-                    key={image.id}
-                    className="group relative aspect-[4/3] w-full overflow-hidden rounded-lg border bg-muted/30"
-                  >
-                    <img src={image.src} alt={image.name} className="absolute inset-0 size-full object-contain" />
-                    {index === 0 ? (
-                      <span className="absolute bottom-2 left-2 rounded bg-background/90 px-2 py-1 text-xs font-medium">
-                        Primary
-                      </span>
-                    ) : null}
-                    <button
-                      type="button"
-                      aria-label={`Remove ${image.name}`}
-                      onClick={() => removeImage(image.id)}
-                      disabled={isSaving}
-                      className="absolute right-2 top-2 rounded-full bg-background/90 p-1.5 text-foreground shadow hover:bg-background"
-                    >
-                      <X aria-hidden="true" className="size-4" />
-                    </button>
-                  </div>
-                ))}
-                {images.length < MAX_PRODUCT_IMAGES ? (
-                  <label
-                    htmlFor="product-images"
-                    className="relative flex aspect-[4/3] w-full cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border border-dashed bg-muted/20 text-muted-foreground hover:bg-muted/40"
-                  >
-                    <ImagePlus aria-hidden="true" className="size-8" />
-                    <span className="text-sm">Add images</span>
-                    <Input
-                      id="product-images"
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      className="sr-only"
-                      onChange={addImages}
-                      disabled={isSaving}
-                    />
-                  </label>
-                ) : null}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {images.length} / {MAX_PRODUCT_IMAGES} images
-              </p>
-              {imageError ? (
-                <p role="alert" className="text-sm text-destructive">
-                  {imageError}
-                </p>
-              ) : null}
-            </section>
-          </div>
 
-          <div className="lg:col-span-3 space-y-6">
-            <section className="space-y-4 rounded-lg border bg-card p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h2 className="text-base font-semibold">Manage stock</h2>
-                  <p className="mt-1 text-sm text-muted-foreground">Inventory quantities are managed separately.</p>
-                </div>
-                {product ? (
-                  <Button type="button" size="sm" variant="outline" onClick={onManageStock}>
-                    Inventory <ArrowRight aria-hidden="true" />
-                  </Button>
-                ) : null}
-              </div>
-              {inventory ? (
-                <div className="grid grid-cols-3 gap-3 text-sm">
-                  {INVENTORY_ITEMS.map((item) => (
-                    <div key={item.label} className="rounded-md bg-muted/40 p-3">
-                      <p className="text-xs text-muted-foreground">{item.label}</p>
-                      <p className="mt-1 font-semibold">{item.value}</p>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="rounded-md bg-muted/40 p-3 text-sm text-muted-foreground">
-                  {product
-                    ? 'No inventory record is available for this product.'
-                    : 'Save this product before managing its stock.'}
-                </p>
-              )}
-            </section>
-            <section className="space-y-4 rounded-lg border bg-card p-5">
-              <h2 className="text-base font-semibold">Product Pricing</h2>
+              <FormField
+                name="slug"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Slug</FormLabel>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        disabled={isSaving}
+                        onChange={(event) => {
+                          slugManuallyEditedRef.current = true;
+                          field.onChange(event);
+                        }}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
               <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
                 <FormField
                   name="price"
@@ -299,11 +205,7 @@ export function ProductForm({
                     <FormItem>
                       <FormLabel>Currency</FormLabel>
                       <FormControl>
-                        <select
-                          {...field}
-                          disabled={isSaving}
-                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-                        >
+                        <Select {...field} disabled={isSaving}>
                           {!CURRENCIES.some(({ code }) => code === product?.currency) && product?.currency ? (
                             <option value={product.currency}>{product.currency}</option>
                           ) : null}
@@ -312,39 +214,149 @@ export function ProductForm({
                               {currency.label}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
               </div>
-            </section>
-            <section className="space-y-4 rounded-lg border bg-card p-5">
-              <h2 className="text-base font-semibold">Category</h2>
+
               <FormField
-                name="categoryId"
+                name="description"
                 render={({ field }) => (
                   <FormItem>
+                    <FormLabel>Description</FormLabel>
                     <FormControl>
-                      <select
-                        {...field}
-                        disabled={isSaving}
-                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-                      >
-                        <option value="">Select category</option>
-                        {categories.map((category) => (
-                          <option key={category.id} value={category.id}>
-                            {category.name}
-                          </option>
-                        ))}
-                      </select>
+                      <Textarea {...field} rows={3} disabled={isSaving} placeholder="Describe the product" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
             </section>
+
+            <section className="space-y-4 rounded-lg border bg-card p-5">
+              <div>
+                <span className="text-sm font-medium">Media</span>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {images.map((image, index) => (
+                    <div
+                      key={image.id}
+                      className="group relative aspect-[4/3] w-full overflow-hidden rounded-lg border bg-muted/30"
+                    >
+                      <img src={image.src} alt={image.name} className="absolute inset-0 size-full object-contain" />
+                      {index === 0 ? (
+                        <span className="absolute bottom-2 left-2 rounded bg-background/90 px-2 py-1 text-xs font-medium">
+                          Primary
+                        </span>
+                      ) : null}
+                      <button
+                        type="button"
+                        aria-label={`Remove ${image.name}`}
+                        onClick={() => removeImage(image.id)}
+                        disabled={isSaving}
+                        className="absolute right-2 top-2 rounded-full bg-background/90 p-1.5 text-foreground shadow hover:bg-background"
+                      >
+                        <X aria-hidden="true" className="size-4" />
+                      </button>
+                    </div>
+                  ))}
+                  {images.length < MAX_PRODUCT_IMAGES ? (
+                    <label
+                      htmlFor="product-images"
+                      className="relative flex aspect-[4/3] w-full cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border border-dashed bg-muted/20 text-muted-foreground hover:bg-muted/40"
+                    >
+                      <ImagePlus aria-hidden="true" className="size-8" />
+                      <span className="text-sm">Add images</span>
+                      <Input
+                        id="product-images"
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        className="sr-only"
+                        onChange={addImages}
+                        disabled={isSaving}
+                      />
+                    </label>
+                  ) : null}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {images.length} / {MAX_PRODUCT_IMAGES} images
+                </p>
+                {imageError ? (
+                  <p role="alert" className="text-sm text-destructive">
+                    {imageError}
+                  </p>
+                ) : null}
+              </div>
+            </section>
+          </div>
+
+          <div className="lg:col-span-3 space-y-6">
+            <section className="space-y-4 rounded-lg border bg-card p-4">
+              <FormField
+                name="isActive"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Status</FormLabel>
+                    <FormControl>
+                      <Select
+                        value={field.value ? 'active' : 'inactive'}
+                        onChange={(event) => field.onChange(event.target.value === 'active')}
+                        onBlur={field.onBlur}
+                        name={field.name}
+                        ref={field.ref}
+                        disabled={isSaving}
+                      >
+                        <option value="active">Active</option>
+                        <option value="inactive">Inactive</option>
+                      </Select>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </section>
+            <div className="lg:col-span-3 space-y-6">
+              <section className="space-y-4 rounded-lg border bg-card p-4">
+                <FormField
+                  name="categoryId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Category</FormLabel>
+                      <FormControl>
+                        <Select {...field} disabled={isSaving}>
+                          <option value="">Select category</option>
+                          {categories.map((category) => (
+                            <option key={category.id} value={category.id}>
+                              {category.name}
+                            </option>
+                          ))}
+                        </Select>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </section>
+            </div>
+            <div className="lg:col-span-3 space-y-6">
+              <section className="space-y-4 rounded-lg border bg-card p-4">
+                <FormField
+                  name="sku"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>SKU</FormLabel>
+                      <FormControl>
+                        <Input {...field} disabled={isSaving} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </section>
+            </div>
           </div>
         </div>
 

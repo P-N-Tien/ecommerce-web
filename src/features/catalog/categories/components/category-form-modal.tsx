@@ -48,12 +48,7 @@ export function CategoryFormModal({
   }, [category, form, open]);
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={onOpenChange}
-      title={category ? 'Edit category' : 'New category'}
-      description={category ? 'Update the category details.' : 'Add a category to organize your catalog.'}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange} title={category ? 'Edit category' : 'New category'}>
       <Form {...form}>
         <form
           className="space-y-4"

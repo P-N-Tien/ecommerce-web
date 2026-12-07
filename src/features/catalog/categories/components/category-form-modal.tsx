@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { categorySchema, type CategoryFormValues } from '@/features/catalog/categories/schemas/category-schema';
 import type { Category } from '@/features/catalog/categories/types';
 import type { ApiErrorDetail } from '@/lib/api/api-types';
+import { Textarea } from '@/components/ui/textarea';
 
 type CategoryFormModalProps = {
   open: boolean;
@@ -56,10 +57,11 @@ export function CategoryFormModal({
           noValidate
         >
           <FormField
+            control={form.control}
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Name</FormLabel>
+                <FormLabel required>Name</FormLabel>
                 <FormControl>
                   <Input {...field} maxLength={100} placeholder="For example, Iphone 14 Pro max" disabled={isSaving} />
                 </FormControl>
@@ -68,10 +70,11 @@ export function CategoryFormModal({
             )}
           />
           <FormField
+            control={form.control}
             name="slug"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Slug</FormLabel>
+                <FormLabel required>Slug</FormLabel>
                 <FormControl>
                   <Input {...field} maxLength={100} placeholder="/iphone-14-pro-max" disabled={isSaving} />
                 </FormControl>
@@ -88,13 +91,11 @@ export function CategoryFormModal({
                   Description <span className="font-normal text-muted-foreground">(optional)</span>
                 </FormLabel>
                 <FormControl>
-                  <textarea
+                  <Textarea
                     {...field}
-                    rows={4}
                     maxLength={500}
-                    placeholder="Describe the products in this category"
                     disabled={isSaving}
-                    className="flex w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+                    placeholder="Describe the products in this category"
                   />
                 </FormControl>
                 <FormMessage />

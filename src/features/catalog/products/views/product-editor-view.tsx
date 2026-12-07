@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useCategories } from '@/features/catalog/categories/hooks/use-categories';
@@ -8,7 +9,7 @@ import { ProductForm } from '@/features/catalog/products/components/product-form
 import { useProduct, useProductMutations } from '@/features/catalog/products/hooks/use-product-mutations';
 import { getInventory } from '@/features/inventory/api/inventory-api';
 import type { ProductInput } from '@/features/catalog/products/types';
-import { getErrorMessage } from '@/lib/api/parse-api-error';
+import { getApiFieldErrors, getErrorMessage, type ApiFieldError } from '@/lib/api/parse-api-error';
 import { PageContainer, PageHeader } from '@/widgets/page-layout/page-container';
 
 export function ProductEditorView() {
@@ -26,6 +27,7 @@ export function ProductEditorView() {
     enabled: Boolean(id),
   });
   const { saveMutation } = useProductMutations();
+  const [serverFieldErrors, setServerFieldErrors] = useState<ApiFieldError[]>([]);
   const product = productQuery.data;
   const categories = categoriesQuery.data?.items ?? [];
   const inventory = inventoryQuery.data?.find((item) => String(item.productId) === id);
@@ -37,22 +39,7 @@ export function ProductEditorView() {
 
     navigate(productsPath);
   };
-  const title = (
-    <span className="flex items-center gap-2">
-      <Button
-        title="Back to products"
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="size-10"
-        aria-label="Back to products"
-        onClick={goBackToProducts}
-      >
-        <ArrowLeft aria-hidden="true" className="size-6 stroke-[2.5]" />
-      </Button>
-      <span>{mode === 'edit' ? 'Edit product' : 'Add product'}</span>
-    </span>
-  );
+  const title = mode === 'edit' ? 'Edit product' : 'Add product';
 
   const backButton = (
     <Button type="button" variant="outline" onClick={goBackToProducts}>
@@ -61,6 +48,7 @@ export function ProductEditorView() {
   );
 
   async function save(values: ProductInput) {
+    setServerFieldErrors([]);
     try {
       const savedProduct = await saveMutation.mutateAsync({ id: product?.id, values });
       if (mode === 'create') {
@@ -69,8 +57,8 @@ export function ProductEditorView() {
           state: location.state,
         });
       }
-    } catch {
-      // The mutation error is rendered in ProductForm.
+    } catch (error) {
+      setServerFieldErrors(getApiFieldErrors(error));
     }
   }
 
@@ -106,8 +94,21 @@ export function ProductEditorView() {
 
   return (
     <PageContainer>
-      <div className="mx-auto w-full max-w-4xl space-y-6">
+      <div className="mx-auto w-full max-w-4xl space-y-3">
         <PageHeader
+          section={
+            <Button
+              title="Back to products"
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="px-0 hover:bg-transparent"
+              aria-label="Back to products"
+              onClick={goBackToProducts}
+            >
+              <ChevronLeft aria-hidden="true" className="size-4" /> Products
+            </Button>
+          }
           title={title}
           action={
             <>
@@ -132,7 +133,12 @@ export function ProductEditorView() {
           categories={categories}
           inventory={inventory}
           isSaving={saveMutation.isPending}
-          errorMessage={saveMutation.error ? getErrorMessage(saveMutation.error, 'Could not save product.') : null}
+          serverFieldErrors={serverFieldErrors}
+          errorMessage={
+            saveMutation.error && serverFieldErrors.length === 0
+              ? getErrorMessage(saveMutation.error, 'Could not save product.')
+              : null
+          }
           onManageStock={() => navigate('/inventory')}
           onSubmit={save}
         />

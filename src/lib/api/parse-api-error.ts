@@ -5,6 +5,29 @@ export type ParsedApiError = {
   errors?: string[];
 };
 
+export type ApiFieldError = {
+  field: string;
+  message: string;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+export function getApiFieldErrors(error: unknown): ApiFieldError[] {
+  if (!isRecord(error)) return [];
+
+  const responseData = isRecord(error.response) && isRecord(error.response.data) ? error.response.data : null;
+  const payload = responseData ?? error;
+  if (!Array.isArray(payload.errors)) return [];
+
+  return payload.errors.flatMap((item): ApiFieldError[] => {
+    if (!isRecord(item) || typeof item.field !== 'string') return [];
+    const message = typeof item.message === 'string' ? item.message : '';
+    return message ? [{ field: item.field, message }] : [];
+  });
+}
+
 export class ApiRequestError extends Error {
   readonly statusCode: number;
   readonly code?: string;

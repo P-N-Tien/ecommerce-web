@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import type { Category } from '@/features/catalog/categories/types';
 import type { Product, ProductInput } from '@/features/catalog/products/types';
 import type { InventoryItem } from '@/features/inventory/types';
+import type { ApiFieldError } from '@/lib/api/parse-api-error';
 import {
   productSchema,
   type ProductFormOutput,
@@ -22,6 +23,7 @@ type ProductFormProps = {
   inventory?: InventoryItem;
   isSaving: boolean;
   errorMessage?: string | null;
+  serverFieldErrors?: ApiFieldError[];
   onManageStock: () => void;
   onSubmit: (values: ProductInput) => Promise<void>;
 };
@@ -30,6 +32,16 @@ type ProductImage = { id: string; src: string; name: string; file?: File };
 
 const MAX_PRODUCT_IMAGES = 5;
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+const PRODUCT_FIELD_NAMES = new Set([
+  'name',
+  'description',
+  'slug',
+  'sku',
+  'price',
+  'currency',
+  'categoryId',
+  'isActive',
+]);
 const CURRENCIES = [
   { code: 'USD', label: 'USD' },
   { code: 'VND', label: 'VND' },
@@ -60,6 +72,7 @@ export function ProductForm({
   inventory,
   isSaving,
   errorMessage,
+  serverFieldErrors = [],
   onManageStock,
   onSubmit,
 }: ProductFormProps) {
@@ -82,6 +95,22 @@ export function ProductForm({
   const [imageError, setImageError] = useState<string | null>(null);
   const imagesRef = useRef(images);
   const slugManuallyEditedRef = useRef(false);
+
+  useEffect(() => {
+    for (const error of serverFieldErrors) {
+      const field = error.field
+        .split('.')
+        .at(-1)
+        ?.replace(/_([a-z])/g, (_match, letter: string) => letter.toUpperCase());
+      if (field && PRODUCT_FIELD_NAMES.has(field)) {
+        form.setError(field as keyof ProductFormValues, { type: 'server', message: error.message });
+      }
+    }
+  }, [form, serverFieldErrors]);
+
+  function clearServerFieldError(field: keyof ProductFormValues) {
+    if (form.getFieldState(field).error?.type === 'server') form.clearErrors(field);
+  }
 
   useEffect(() => {
     imagesRef.current = images;
@@ -137,26 +166,28 @@ export function ProductForm({
 
   return (
     <Form {...form}>
-      <form id="product-editor-form" noValidate className="space-y-6" onSubmit={form.handleSubmit(submit)}>
-        <div className="grid items-start gap-6 lg:grid-cols-10">
-          <div className="lg:col-span-7 space-y-6">
+      <form id="product-editor-form" noValidate className="space-y-3" onSubmit={form.handleSubmit(submit)}>
+        <div className="grid items-start gap-3 lg:grid-cols-10">
+          <div className="lg:col-span-7 space-y-3">
             <section className="space-y-4 rounded-lg border bg-card p-5">
               <FormField
                 name="name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Name</FormLabel>
+                    <FormLabel required>Name</FormLabel>
                     <FormControl>
                       <Input
                         {...field}
                         disabled={isSaving}
                         onChange={(event) => {
                           field.onChange(event);
+                          clearServerFieldError('name');
                           if (!slugManuallyEditedRef.current) {
                             form.setValue('slug', slugify(event.target.value), {
                               shouldDirty: true,
                               shouldValidate: true,
                             });
+                            clearServerFieldError('slug');
                           }
                         }}
                       />
@@ -165,12 +196,11 @@ export function ProductForm({
                   </FormItem>
                 )}
               />
-
               <FormField
                 name="slug"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Slug</FormLabel>
+                    <FormLabel required>Slug</FormLabel>
                     <FormControl>
                       <Input
                         {...field}
@@ -178,6 +208,7 @@ export function ProductForm({
                         onChange={(event) => {
                           slugManuallyEditedRef.current = true;
                           field.onChange(event);
+                          clearServerFieldError('slug');
                         }}
                       />
                     </FormControl>
@@ -185,15 +216,24 @@ export function ProductForm({
                   </FormItem>
                 )}
               />
-
               <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
                 <FormField
                   name="price"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Price</FormLabel>
+                      <FormLabel required>Price</FormLabel>
                       <FormControl>
-                        <Input {...field} type="number" min="0.01" step="0.01" disabled={isSaving} />
+                        <Input
+                          {...field}
+                          type="number"
+                          min="0.01"
+                          step="0.01"
+                          disabled={isSaving}
+                          onChange={(event) => {
+                            field.onChange(event);
+                            clearServerFieldError('price');
+                          }}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -203,9 +243,16 @@ export function ProductForm({
                   name="currency"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Currency</FormLabel>
+                      <FormLabel required>Currency</FormLabel>
                       <FormControl>
-                        <Select {...field} disabled={isSaving}>
+                        <Select
+                          {...field}
+                          disabled={isSaving}
+                          onChange={(event) => {
+                            field.onChange(event);
+                            clearServerFieldError('currency');
+                          }}
+                        >
                           {!CURRENCIES.some(({ code }) => code === product?.currency) && product?.currency ? (
                             <option value={product.currency}>{product.currency}</option>
                           ) : null}
@@ -221,21 +268,28 @@ export function ProductForm({
                   )}
                 />
               </div>
-
               <FormField
                 name="description"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Description</FormLabel>
                     <FormControl>
-                      <Textarea {...field} rows={3} disabled={isSaving} placeholder="Describe the product" />
+                      <Textarea
+                        {...field}
+                        rows={3}
+                        disabled={isSaving}
+                        placeholder="Describe the product"
+                        onChange={(event) => {
+                          field.onChange(event);
+                          clearServerFieldError('description');
+                        }}
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
             </section>
-
             <section className="space-y-4 rounded-lg border bg-card p-5">
               <div>
                 <span className="text-sm font-medium">Media</span>
@@ -292,18 +346,20 @@ export function ProductForm({
               </div>
             </section>
           </div>
-
-          <div className="lg:col-span-3 space-y-6">
+          <div className="lg:col-span-3 space-y-3">
             <section className="space-y-4 rounded-lg border bg-card p-4">
               <FormField
                 name="isActive"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Status</FormLabel>
+                    <FormLabel required>Status</FormLabel>
                     <FormControl>
                       <Select
                         value={field.value ? 'active' : 'inactive'}
-                        onChange={(event) => field.onChange(event.target.value === 'active')}
+                        onChange={(event) => {
+                          field.onChange(event.target.value === 'active');
+                          clearServerFieldError('isActive');
+                        }}
                         onBlur={field.onBlur}
                         name={field.name}
                         ref={field.ref}
@@ -318,15 +374,22 @@ export function ProductForm({
                 )}
               />
             </section>
-            <div className="lg:col-span-3 space-y-6">
+            <div className="lg:col-span-3 space-y-3">
               <section className="space-y-4 rounded-lg border bg-card p-4">
                 <FormField
                   name="categoryId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Category</FormLabel>
+                      <FormLabel required>Category</FormLabel>
                       <FormControl>
-                        <Select {...field} disabled={isSaving}>
+                        <Select
+                          {...field}
+                          disabled={isSaving}
+                          onChange={(event) => {
+                            field.onChange(event);
+                            clearServerFieldError('categoryId');
+                          }}
+                        >
                           <option value="">Select category</option>
                           {categories.map((category) => (
                             <option key={category.id} value={category.id}>
@@ -341,15 +404,22 @@ export function ProductForm({
                 />
               </section>
             </div>
-            <div className="lg:col-span-3 space-y-6">
+            <div className="lg:col-span-3 space-y-3">
               <section className="space-y-4 rounded-lg border bg-card p-4">
                 <FormField
                   name="sku"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>SKU</FormLabel>
+                      <FormLabel required>SKU</FormLabel>
                       <FormControl>
-                        <Input {...field} disabled={isSaving} />
+                        <Input
+                          {...field}
+                          disabled={isSaving}
+                          onChange={(event) => {
+                            field.onChange(event);
+                            clearServerFieldError('sku');
+                          }}
+                        />
                       </FormControl>
                       <FormMessage />
                     </FormItem>

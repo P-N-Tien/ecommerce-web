@@ -6,7 +6,7 @@ interface PageContainerProps {
 }
 
 interface PageHeaderProps {
-  section?: string;
+  section?: React.ReactNode;
   title: React.ReactNode;
   description?: string;
   action?: React.ReactNode;

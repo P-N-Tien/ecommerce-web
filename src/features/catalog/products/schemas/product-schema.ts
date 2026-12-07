@@ -17,6 +17,7 @@ export const productSchema = z.object({
     .length(3, 'Currency must be a 3-letter code')
     .transform((value) => value.toUpperCase()),
   categoryId: z.string().trim().min(1, 'Category is required'),
+  isActive: z.boolean().default(true),
 });
 
 export type ProductFormValues = z.input<typeof productSchema>;

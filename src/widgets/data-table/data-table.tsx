@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
-import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react';
+import { ChevronDown, ChevronUp, ChevronsUpDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { DataTablePagination, type DataTablePaginationProps } from './data-table-pagination';
@@ -46,7 +46,6 @@ export function DataTable<T>({
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const scrollPositionKey = `data-table-scroll:${location.pathname}${location.search}:${scrollRegionLabel}`;
   const lastViewedKey = `data-table-last-row:${location.pathname}:${scrollRegionLabel}`;
-  const [highlightedId, setHighlightedId] = useState<string | null>(null);
 
   const handleRowClick = (row: T) => {
     try {
@@ -55,30 +54,13 @@ export function DataTable<T>({
   };
 
   useEffect(() => {
-    if (data.length === 0) return;
-
-    try {
-      const savedId = sessionStorage.getItem(lastViewedKey);
-      if (savedId) {
-        setHighlightedId(savedId);
-        sessionStorage.removeItem(lastViewedKey);
-
-        const timer = window.setTimeout(() => {
-          setHighlightedId(null);
-        }, 2000);
-
-        return () => window.clearTimeout(timer);
-      }
-    } catch {}
-  }, [data.length, lastViewedKey]);
-
-  useEffect(() => {
     const scrollContainer = scrollContainerRef.current;
     let ticking = false;
+    let rafId: number | null = null;
 
     const handleScroll = () => {
       if (!ticking) {
-        window.requestAnimationFrame(() => {
+        rafId = window.requestAnimationFrame(() => {
           try {
             sessionStorage.setItem(
               scrollPositionKey,
@@ -100,6 +82,9 @@ export function DataTable<T>({
     return () => {
       window.removeEventListener('scroll', handleScroll);
       scrollContainer?.removeEventListener('scroll', handleScroll);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
     };
   }, [scrollPositionKey]);
 
@@ -138,7 +123,7 @@ export function DataTable<T>({
               const headerLabel = typeof column.header === 'string' ? column.header : column.id;
 
               return (
-                <TableHead key={column.id} className={column.headerClassName}>
+                <TableHead key={column.id} className={`font-bold ${column.headerClassName}`}>
                   {sortKey && sorting ? (
                     <Button
                       type="button"
@@ -152,11 +137,11 @@ export function DataTable<T>({
                     >
                       {column.header}
                       {!isActiveSort ? (
-                        <ArrowUpDown aria-hidden="true" className="size-3.5" />
+                        <ChevronsUpDown aria-hidden="true" className="size-3.5" />
                       ) : sorting.sortOrder === 'asc' ? (
-                        <ArrowUp aria-hidden="true" className="size-3.5 text-black" />
+                        <ChevronUp aria-hidden="true" className="size-3.5 text-black" />
                       ) : (
-                        <ArrowDown aria-hidden="true" className="size-3.5 text-black" />
+                        <ChevronDown aria-hidden="true" className="size-3.5 text-black" />
                       )}
                     </Button>
                   ) : (
@@ -170,17 +155,8 @@ export function DataTable<T>({
         <TableBody>
           {data.length > 0 ? (
             data.map((row) => {
-              const rowId = String(getRowId(row));
-              const isHighlighted = highlightedId === rowId;
-
               return (
-                <TableRow
-                  key={getRowId(row)}
-                  onClick={() => handleRowClick(row)}
-                  className={`transition-colors duration-700 ${
-                    isHighlighted ? 'bg-emerald-500/8 hover:bg-emerald-500/8' : ''
-                  }`}
-                >
+                <TableRow key={getRowId(row)} onClick={() => handleRowClick(row)}>
                   {columns.map((column) => (
                     <TableCell key={column.id} className={column.cellClassName}>
                       {column.cell(row)}

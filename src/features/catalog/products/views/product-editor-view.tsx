@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
+import { ChevronLeft } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useCategories } from '@/features/catalog/categories/hooks/use-categories';
@@ -7,8 +9,7 @@ import { ProductForm } from '@/features/catalog/products/components/product-form
 import { useProduct, useProductMutations } from '@/features/catalog/products/hooks/use-product-mutations';
 import { getInventory } from '@/features/inventory/api/inventory-api';
 import type { ProductInput } from '@/features/catalog/products/types';
-import { getErrorMessage } from '@/lib/api/parse-api-error';
-import { Breadcrumbs } from '@/widgets/page-layout/breadcrumbs';
+import { getApiFieldErrors, getErrorMessage, type ApiFieldError } from '@/lib/api/parse-api-error';
 import { PageContainer, PageHeader } from '@/widgets/page-layout/page-container';
 
 export function ProductEditorView() {
@@ -26,6 +27,7 @@ export function ProductEditorView() {
     enabled: Boolean(id),
   });
   const { saveMutation } = useProductMutations();
+  const [serverFieldErrors, setServerFieldErrors] = useState<ApiFieldError[]>([]);
   const product = productQuery.data;
   const categories = categoriesQuery.data?.items ?? [];
   const inventory = inventoryQuery.data?.find((item) => String(item.productId) === id);
@@ -37,10 +39,8 @@ export function ProductEditorView() {
 
     navigate(productsPath);
   };
-  const breadcrumbs = [
-    { label: 'Products', onClick: goBackToProducts },
-    ...(id ? [{ label: product?.name ?? 'Product' }] : [{ label: 'New product' }]),
-  ];
+  const title = mode === 'edit' ? 'Edit product' : 'Add product';
+
   const backButton = (
     <Button type="button" variant="outline" onClick={goBackToProducts}>
       Back to products
@@ -48,6 +48,7 @@ export function ProductEditorView() {
   );
 
   async function save(values: ProductInput) {
+    setServerFieldErrors([]);
     try {
       const savedProduct = await saveMutation.mutateAsync({ id: product?.id, values });
       if (mode === 'create') {
@@ -56,19 +57,20 @@ export function ProductEditorView() {
           state: location.state,
         });
       }
-    } catch {
-      // The mutation error is rendered in ProductForm.
+    } catch (error) {
+      setServerFieldErrors(getApiFieldErrors(error));
     }
   }
 
   if ((id && productQuery.isPending) || categoriesQuery.isPending) {
     return (
       <PageContainer>
-        <div className="space-y-4">
-          <Breadcrumbs items={breadcrumbs} />
-          <PageHeader section="Catalog" title={mode === 'edit' ? 'Edit product' : 'New product'} action={backButton} />
+        <div className="mx-auto w-full max-w-6xl space-y-4">
+          <PageHeader section="Catalog" title={title} action={backButton} />
+          <p className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground">
+            Loading product form…
+          </p>
         </div>
-        <p className="rounded-lg border bg-card p-8 text-center text-sm text-muted-foreground">Loading product form…</p>
       </PageContainer>
     );
   }
@@ -77,27 +79,37 @@ export function ProductEditorView() {
     const error = categoriesQuery.error ?? productQuery.error;
     return (
       <PageContainer>
-        <div className="space-y-4">
-          <Breadcrumbs items={breadcrumbs} />
-          <PageHeader section="Catalog" title={mode === 'edit' ? 'Edit product' : 'New product'} action={backButton} />
+        <div className="mx-auto w-full max-w-6xl space-y-4">
+          <PageHeader section="Catalog" title={title} action={backButton} />
+          <Alert variant="destructive">
+            <AlertTitle>Could not load product form</AlertTitle>
+            <AlertDescription>
+              {error ? getErrorMessage(error, 'Could not load product details.') : 'Product not found.'}
+            </AlertDescription>
+          </Alert>
         </div>
-        <Alert variant="destructive">
-          <AlertTitle>Could not load product form</AlertTitle>
-          <AlertDescription>
-            {error ? getErrorMessage(error, 'Could not load product details.') : 'Product not found.'}
-          </AlertDescription>
-        </Alert>
       </PageContainer>
     );
   }
 
   return (
     <PageContainer>
-      <div className="space-y-4">
-        <Breadcrumbs items={breadcrumbs} />
+      <div className="mx-auto w-full max-w-4xl space-y-3">
         <PageHeader
-          title={<span className="text-2xl">{mode === 'edit' ? 'Edit product' : 'New product'}</span>}
-          description={mode === 'edit' ? 'Update the product details.' : 'Add a product to your catalog.'}
+          section={
+            <Button
+              title="Back to products"
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="px-0 hover:bg-transparent"
+              aria-label="Back to products"
+              onClick={goBackToProducts}
+            >
+              <ChevronLeft aria-hidden="true" className="size-4" /> Products
+            </Button>
+          }
+          title={title}
           action={
             <>
               <Button size="sm" type="submit" form="product-editor-form" disabled={saveMutation.isPending}>
@@ -115,17 +127,22 @@ export function ProductEditorView() {
             </>
           }
         />
+        <ProductForm
+          key={product?.id ?? 'new-product'}
+          product={product}
+          categories={categories}
+          inventory={inventory}
+          isSaving={saveMutation.isPending}
+          serverFieldErrors={serverFieldErrors}
+          errorMessage={
+            saveMutation.error && serverFieldErrors.length === 0
+              ? getErrorMessage(saveMutation.error, 'Could not save product.')
+              : null
+          }
+          onManageStock={() => navigate('/inventory')}
+          onSubmit={save}
+        />
       </div>
-      <ProductForm
-        key={product?.id ?? 'new-product'}
-        product={product}
-        categories={categories}
-        inventory={inventory}
-        isSaving={saveMutation.isPending}
-        errorMessage={saveMutation.error ? getErrorMessage(saveMutation.error, 'Could not save product.') : null}
-        onManageStock={() => navigate('/inventory')}
-        onSubmit={save}
-      />
     </PageContainer>
   );
 }

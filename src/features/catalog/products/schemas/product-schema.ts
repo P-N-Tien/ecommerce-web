@@ -22,3 +22,14 @@ export const productSchema = z.object({
 
 export type ProductFormValues = z.input<typeof productSchema>;
 export type ProductFormOutput = z.output<typeof productSchema>;
+
+export const PRODUCT_FIELD_NAMES = new Set([
+  'name',
+  'description',
+  'slug',
+  'sku',
+  'price',
+  'currency',
+  'categoryId',
+  'isActive',
+]);

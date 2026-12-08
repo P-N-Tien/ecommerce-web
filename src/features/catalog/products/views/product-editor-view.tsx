@@ -112,9 +112,6 @@ export function ProductEditorView() {
           title={title}
           action={
             <>
-              <Button size="sm" type="submit" form="product-editor-form" disabled={saveMutation.isPending}>
-                {saveMutation.isPending ? 'Saving…' : mode === 'edit' ? 'Save changes' : 'Create product'}
-              </Button>
               <Button
                 size="sm"
                 variant="secondary"
@@ -123,6 +120,9 @@ export function ProductEditorView() {
                 disabled={saveMutation.isPending}
               >
                 Cancel
+              </Button>
+              <Button size="sm" type="submit" form="product-editor-form" disabled={saveMutation.isPending}>
+                {saveMutation.isPending ? 'Saving…' : mode === 'edit' ? 'Save changes' : 'Create product'}
               </Button>
             </>
           }

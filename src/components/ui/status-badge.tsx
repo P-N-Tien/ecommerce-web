@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/utils/utils';
 import { formatStatusLabel } from '@/lib/format';
 import { type InventorySeverity, getOrderStatusDotClass, resolveInventorySeverity } from '@/lib/status';
 

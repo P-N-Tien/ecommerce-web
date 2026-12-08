@@ -21,10 +21,10 @@ export function PageHeader({ section, title, description, action }: PageHeaderPr
     <header className="flex flex-col justify-between gap-4 sm:flex-row">
       <div className="space-y-1">
         {section && <p className="text-sm font-medium text-muted-foreground">{section}</p>}
-        <h4 className="text-2xl font-bold tracking-tight">{title}</h4>
+        <h4 className="text-xl sm:text-2xl font-bold tracking-tight">{title}</h4>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
-      {action && <div className="flex items-center gap-2">{action}</div>}
+      {action && <div className="flex items-end justify-end gap-2">{action}</div>}
     </header>
   );
 }

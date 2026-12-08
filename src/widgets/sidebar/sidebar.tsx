@@ -2,7 +2,7 @@ import { NavLink } from 'react-router';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { navigation } from '@/app/navigation';
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/utils/utils';
 import { useAuth } from '@/app/providers/auth-context';
 
 type SidebarProps = {
@@ -31,7 +31,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
       <aside
         aria-label="Main navigation"
         className={cn(
-          'fixed inset-y-16 left-0 z-40 w-64 border-r bg-muted p-3 transition-transform duration-500 ease-out',
+          'fixed inset-y-16 left-0 z-40 w-56 border-r bg-muted p-3 transition-transform duration-500 ease-out',
           'lg:sticky lg:top-16 lg:block lg:h-[calc(100vh-4rem)] lg:translate-x-0',
           isOpen ? 'translate-x-0' : '-translate-x-full',
         )}

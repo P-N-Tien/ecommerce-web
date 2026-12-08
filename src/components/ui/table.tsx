@@ -1,6 +1,6 @@
 import * as React from 'react';
 
-import { cn } from '@/lib/utils';
+import { cn } from '@/lib/utils/utils';
 
 type TableProps = React.HTMLAttributes<HTMLTableElement> & {
   /** Accessible name for the horizontal scroll region on narrow viewports. */

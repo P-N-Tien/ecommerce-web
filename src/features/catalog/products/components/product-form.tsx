@@ -263,6 +263,7 @@ export function ProductForm({
               onAdd={imageManager.addImages}
               onRemove={imageManager.removeImage}
               onMove={imageManager.moveImage}
+              title={product?.name}
             />
           </div>
 

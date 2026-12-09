@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import type { DragEvent } from 'react';
-import { X, ChevronLeft, ChevronRight, GripVertical } from 'lucide-react';
+import { X, GripVertical } from 'lucide-react';
 
 import { ProductImage } from '@/features/catalog/products/types/product-image.types';
 import { MAX_PRODUCT_IMAGES } from '@/features/catalog/products/utils/image-validation';
 import { ProductImageUploadTrigger } from '@/components/ui/ProductImageUploadTrigger';
 import { cn } from '@/lib/utils/utils';
-import { Dialog } from '@/components/ui/dialog';
+import { ImageLightbox } from '@/components/ui/image-lighbox';
 
 type ProductImageManagerProps = {
+  title?: string;
   images: ProductImage[];
   error: string | null;
   disabled?: boolean;
@@ -19,6 +20,7 @@ type ProductImageManagerProps = {
 };
 
 export function ProductImageManager({
+  title,
   images,
   error,
   disabled = false,
@@ -150,12 +152,11 @@ export function ProductImageManager({
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-sm font-semibold tracking-tight">Media</h3>
-
           {hasImages && <p className="text-[11px] text-muted-foreground">Drag to reorder • Click image to preview</p>}
         </div>
 
         <span className="text-xs text-muted-foreground">
-          {images.length}/{MAX_PRODUCT_IMAGES}
+          {images.length}/<span className="font-bold text-black">{MAX_PRODUCT_IMAGES}</span>
         </span>
       </div>
 
@@ -163,7 +164,7 @@ export function ProductImageManager({
       {!hasImages ? (
         <ProductImageUploadTrigger variant="empty" disabled={disabled} onAdd={onAdd} />
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid max-w-sm grid-cols-2 gap-2.5 sm:grid-cols-4">
           {images.map((image, index) => {
             const isPrimary = index === 0;
             const isDragging = draggedIndex === index;
@@ -184,7 +185,7 @@ export function ProductImageManager({
                 onDragEnd={resetDragState}
                 onClick={() => setPreviewIndex(index)}
                 className={cn(
-                  'group relative aspect-auto cursor-zoom-in',
+                  'group relative isolate transform-gpu aspect-auto cursor-zoom-in overflow-hidden rounded-lg border bg-muted/20',
                   isPrimary && 'sm:col-span-2 sm:row-span-2',
                   isDragging && 'scale-95 opacity-40 ring-2 ring-primary',
                   isDragOver && 'border-primary ring-2 ring-primary ring-offset-2',
@@ -194,12 +195,8 @@ export function ProductImageManager({
                   src={getImageUrl(image)}
                   alt={image.name}
                   draggable={false}
-                  className="size-full object-contain transition-transform duration-200 group-hover:scale-[1.02]"
+                  className="size-full bg-muted/20 rounded-lg border object-contain transition-transform duration-200 group-hover:scale-[1.02]"
                 />
-
-                {/* Hover Overlay */}
-                <div className="pointer-events-none absolute inset-0 bg-black/0 transition-colors" />
-
                 {/* Drag Handle */}
                 {!disabled && (
                   <div
@@ -245,56 +242,16 @@ export function ProductImageManager({
       )}
 
       {activePreviewImage && activePreviewUrl && previewIndex !== null && (
-        <Dialog open size="md" title={activePreviewImage.name} onOpenChange={(open) => !open && setPreviewIndex(null)}>
-          <div className="relative flex min-h-[320px] flex-1 items-center justify-center bg-muted/20 p-6 sm:min-h-[460px]">
-            <img
-              src={activePreviewUrl}
-              alt={activePreviewImage.name}
-              className="max-h-[65vh] max-w-full object-contain select-none"
-            />
-
-            {previewIndex > 0 && (
-              <button
-                type="button"
-                aria-label="Previous image"
-                onClick={() => setPreviewIndex(previewIndex - 1)}
-                className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full border bg-background p-2.5 shadow-md transition-transform hover:scale-105 hover:bg-background"
-              >
-                <ChevronLeft className="size-4" />
-              </button>
-            )}
-
-            {previewIndex < images.length - 1 && (
-              <button
-                type="button"
-                aria-label="Next image"
-                onClick={() => setPreviewIndex(previewIndex + 1)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full border bg-background p-2.5 shadow-md transition-transform hover:scale-105 hover:bg-background"
-              >
-                <ChevronRight className="size-4" />
-              </button>
-            )}
-          </div>
-
-          {images.length > 1 && (
-            <div className="flex items-center justify-center gap-2 overflow-x-auto border-t bg-background px-4 py-3">
-              {images.map((img, idx) => (
-                <button
-                  key={img.id}
-                  type="button"
-                  aria-label={`Preview ${img.name}`}
-                  onClick={() => setPreviewIndex(idx)}
-                  className={cn(
-                    'size-12 shrink-0 overflow-hidden rounded-lg border bg-background p-0.5 transition-all',
-                    idx === previewIndex ? 'border-primary ring-2 ring-primary' : 'opacity-60 hover:opacity-100',
-                  )}
-                >
-                  <img src={getImageUrl(img)} alt={img.name} className="size-full object-contain" />
-                </button>
-              ))}
-            </div>
-          )}
-        </Dialog>
+        <ImageLightbox
+          isOpen
+          images={images.map((img) => ({
+            src: getImageUrl(img),
+            alt: img.name,
+          }))}
+          initialIndex={previewIndex}
+          onClose={() => setPreviewIndex(null)}
+          title={title || 'Image Preview'}
+        />
       )}
     </section>
   );

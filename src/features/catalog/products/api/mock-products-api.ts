@@ -91,7 +91,6 @@ export async function mockCreateProduct(input: ProductInput) {
     ...input,
     id: makeMockId('product'),
     categoryName: null,
-    isActive: true,
     createdAt: now,
     updatedAt: now,
   };

@@ -15,7 +15,10 @@ export type Product = {
   updatedAt?: string;
 };
 
-export type ProductInput = Pick<Product, 'name' | 'slug' | 'sku' | 'price' | 'currency' | 'imageUrl' | 'categoryId'> & {
+export type ProductInput = Pick<
+  Product,
+  'name' | 'slug' | 'sku' | 'price' | 'currency' | 'imageUrl' | 'categoryId' | 'isActive'
+> & {
   description?: string | null;
 };
 

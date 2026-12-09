@@ -122,7 +122,6 @@ export function ProductFilter({ categories, filters, onApply, onClear }: Product
 
   function clearFilters() {
     setDraftValues(EMPTY_VALUES);
-    setIsOpenFilter(false);
     onClear();
   }
 
@@ -186,7 +185,8 @@ export function ProductFilter({ categories, filters, onApply, onClear }: Product
           <Button
             type="button"
             size="sm"
-            variant={isOpenFilter ? 'secondary' : 'outline'}
+            variant="outline"
+            className="hover:bg-background"
             aria-expanded={isOpenFilter}
             aria-controls="product-advanced-filters"
             onClick={() => setIsOpenFilter(!isOpenFilter)}
